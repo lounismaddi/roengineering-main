@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Alluro Hydraulics Engineering | Osmose inverse et traitement de l’eau{% endblock %}
+{% block meta_description %}Découvrez les phases d’un projet de dessalement et de traitement de l’eau par osmose inverse avec Alluro Hydraulics Engineering.{% endblock %}
+
+{% block content %}
+<section class="hero page-width" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow">Dessalement · traitement de l’eau · osmose inverse</p>
+    <h1 id="hero-title">L’ingénierie de l’eau, de l’étude à l’exploitation.</h1>
+    <p class="hero-lede">Explorez les étapes d’un projet d’osmose inverse, les principaux éléments du procédé et un calculateur indicatif.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="{% url 'pages:services' %}">Découvrir les phases</a>
+      <a class="text-link" href="{% url 'ro_calculator:calculator' %}">Voir le calculateur <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="confirmation-note">Les prestations réellement proposées par Alluro restent à confirmer.</p>
+  </div>
+
+  <figure class="process-figure">
+    <figcaption>Schéma de principe — filière simplifiée</figcaption>
+    <ol class="process-flow" aria-label="Eau brute, prétraitement, osmose inverse, puis perméat et concentrat">
+      <li class="flow-step">
+        <span class="flow-index">01</span>
+        <strong>Eau brute</strong>
+      </li>
+      <li class="flow-step">
+        <span class="flow-index">02</span>
+        <strong>Prétraitement</strong>
+      </li>
+      <li class="flow-step flow-membrane">
+        <span class="flow-index">03</span>
+        <strong>Osmose inverse</strong>
+      </li>
+    </ol>
+    <div class="flow-outputs" aria-label="Sorties du procédé">
+      <span><i class="output-mark permeate" aria-hidden="true"></i>Perméat</span>
+      <span><i class="output-mark concentrate" aria-hidden="true"></i>Concentrat</span>
+    </div>
+    <p class="figure-note">Le prétraitement et la configuration dépendent de l’analyse d’eau et des objectifs du projet.</p>
+  </figure>
+</section>
+
+<section class="phase-section" id="phases" aria-labelledby="phases-title">
+  <div class="page-width">
+    <div class="section-heading">
+      <p class="eyebrow">Parcours de projet</p>
+      <h2 id="phases-title">Six phases, un pilotage continu.</h2>
+      <p>Une trame de projet pour situer les études, la réalisation et l’exploitation. Le périmètre de prestations d’Alluro est à confirmer.</p>
+    </div>
+    <ol class="phase-list">
+      {% for phase in project_phases %}
+      <li class="phase-item">
+        <span class="phase-number">{{ phase.number }}</span>
+        <div>
+          <h3>{{ phase.name }}</h3>
+          <p>{{ phase.description }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="project-management"><strong>Gestion de projet :</strong> suivi du planning, du budget, des décisions et des risques pendant toutes les phases.</p>
+  </div>
+</section>
+
+<section class="content-section page-width" id="procede" aria-labelledby="process-title">
+  <div class="section-heading">
+    <p class="eyebrow">Comprendre le procédé</p>
+    <h2 id="process-title">L’osmose inverse, en bref.</h2>
+  </div>
+  <div class="intro-grid">
+    <p class="section-copy">Sous pression, une membrane sépare une partie de l’eau de ses sels dissous. Le procédé produit un flux de perméat et un flux de concentrat. La conception dépend notamment de la composition de l’eau, de la température, de la qualité visée et des limites de rejet.</p>
+    <a class="outlined-link" href="{% url 'pages:osmosis' %}">Découvrir le procédé <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<section class="calculator-teaser" id="calculateur" aria-labelledby="calculator-title">
+  <div class="page-width teaser-inner">
+    <div>
+      <p class="eyebrow">Outil indicatif</p>
+      <h2 id="calculator-title">Un premier ordre de grandeur, pas une projection constructeur.</h2>
+      <p>Les calculs présentent les hypothèses, les équations et les unités. Les résultats devront être validés par un ingénieur et confrontés aux limites du fabricant de membranes.</p>
+    </div>
+    <a class="button button-primary" href="{% url 'ro_calculator:calculator' %}">Ouvrir le calculateur indicatif</a>
+  </div>
+</section>
+
+<section class="contact-strip page-width" id="contact" aria-labelledby="contact-title">
+  <div>
+    <p class="eyebrow">Alluro Hydraulics Engineering</p>
+    <h2 id="contact-title">Parlons de votre projet.</h2>
+    <p>Contactez-nous pour présenter votre besoin et les premières données de votre projet.</p>
+  </div>
+  <a class="button button-primary" href="{% url 'pages:contact' %}">Nous contacter</a>
+</section>
+{% endblock %}

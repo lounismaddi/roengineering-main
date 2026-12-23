@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Planning RO vers Primavera P6 | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Analysez un projet d’osmose inverse avec Gemini, obtenez des recommandations et pistes de dimensionnement, puis préparez un planning XER pour Primavera P6.{% endblock %}
+
+{% block content %}
+<section class="planning-hero page-width" aria-labelledby="planning-title">
+  <p class="eyebrow">Planning de projet · XER · P6 22.12</p>
+  <h1 id="planning-title">Analyser et préparer un projet RO.</h1>
+  <p class="planning-lede">Gemini peut analyser les données du projet, formuler des recommandations et proposer des pistes de pré-dimensionnement à vérifier. Il peut aussi préparer un brouillon de planning Primavera P6.</p>
+  <div class="planning-warning" role="note">
+    <strong>Analyse indicative, aucun dimensionnement n’est approuvé.</strong>
+    <span>Les estimations de l’application ne sont pas une projection membranaire. Toute proposition doit être vérifiée par un ingénieur avec l’analyse d’eau complète, les limites constructeur à jour et un logiciel de projection spécialisé.</span>
+  </div>
+</section>
+
+<section class="planning-workspace page-width" aria-label="Génération du planning">
+  <div class="planning-input-panel">
+    <h2>Informations du projet</h2>
+    <p class="data-transfer-notice">« Analyser » transmet à Google Gemini le nom du projet, le contexte, le débit saisi et, si vous venez du calculateur, ses entrées renseignées et résultats indicatifs. « Préparer le planning » transmet le nom, les dates, le calendrier, le débit saisi et le contexte. N’incluez pas d’informations confidentielles.</p>
+    <p class="planning-reference-link">Document de référence : <a href="{% static 'docs/references/ro-screening-basis.md' %}">base de présélection pour les projets RO</a>.</p>
+
+    {% if error_message %}
+    <p class="contact-status contact-status-error" role="alert">{{ error_message }}</p>
+    {% endif %}
+
+    {% if not planning_enabled %}
+    <p class="contact-status contact-status-warning" role="status">La génération est désactivée pour le planning et l’analyse. Configurez GEMINI_API_KEY et GEMINI_PLANNING_ENABLED côté serveur après vérification de la clé et des limites de facturation.</p>
+    {% endif %}
+
+    <form class="calculator-form planning-form" method="post" action="{% url 'ro_planning:schedule' %}">
+      {% csrf_token %}
+      {{ form.calculation_context_token }}
+      {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      {% endif %}
+      <div class="planning-fields">
+        {% for field in form.visible_fields %}
+        <div class="field-group">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<p class="field-help" id="id_{{ field.name }}_help">{{ field.help_text }}</p>{% endif %}
+          <div class="field-errors" id="id_{{ field.name }}_errors">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button class="button button-primary" type="submit" name="action" value="analyze" formnovalidate {% if not planning_enabled %}disabled{% endif %}>Analyser et proposer des pistes avec Gemini</button>
+        <button class="outlined-link" type="submit" name="action" value="generate" {% if not planning_enabled %}disabled{% endif %}>Préparer le planning P6 avec Gemini</button>
+      </div>
+    </form>
+  </div>
+
+  {% if calculation_context %}
+  <aside class="planning-context-note" aria-label="Données transmises depuis le calculateur">
+    <h2>Cas du calculateur associé</h2>
+    <p>Les entrées et estimations de ce cas seront jointes à la demande Gemini. Le jeton est lié à votre session et expire après 24 heures.</p>
+    <ul>
+      <li>Perméat visé : {{ calculation_context.inputs.permeate_flow_m3h }} m³/h</li>
+      <li>Récupération : {{ calculation_context.results.recovery_percent }} %</li>
+      <li>Flux moyen estimé : {{ calculation_context.results.average_flux_lmh }} LMH</li>
+      <li>Éléments estimés : {{ calculation_context.results.element_count }}</li>
+      <li>Puissance électrique estimée de la pompe HP : {{ calculation_context.results.pump_electrical_power_kw }} kW</li>
+      {% if calculation_context.results.concentrate_tds_mg_l %}<li>TDS estimé du concentrat : {{ calculation_context.results.concentrate_tds_mg_l }} mg/L</li>{% endif %}
+    </ul>
+  </aside>
+  {% endif %}
+
+  {% if analysis %}
+  <section class="planning-analysis" aria-labelledby="planning-analysis-title">
+    <p class="eyebrow">Analyse Gemini · estimation à vérifier</p>
+    <h2 id="planning-analysis-title">Analyse et pistes de dimensionnement</h2>
+    <p class="planning-analysis-summary">{{ analysis.summary }}</p>
+
+    <h3>Constats</h3>
+    <ul class="planning-analysis-list">
+      {% for finding in analysis.findings %}
+      <li><strong>{{ finding.title }}</strong><p>{{ finding.observation }}</p><p>{{ finding.implication }}</p></li>
+      {% endfor %}
+    </ul>
+
+    <h3>Recommandations</h3>
+    <ol class="planning-analysis-list">
+      {% for recommendation in analysis.recommendations %}
+      <li><strong>{{ recommendation.action }}</strong><p>Priorité {{ recommendation.priority }} · {{ recommendation.rationale }}</p></li>
+      {% endfor %}
+    </ol>
+
+    <h3>Pistes de pré-dimensionnement</h3>
+    <div class="table-scroll" role="region" aria-label="Propositions de pré-dimensionnement" tabindex="0">
+      <table class="planning-table planning-sizing-table">
+        <thead><tr><th>Équipement</th><th>Piste proposée</th><th>Unité</th><th>Base</th><th>Limites</th></tr></thead>
+        <tbody>
+          {% for item in analysis.dimensioning_proposals %}
+          <tr><td>{{ item.equipment }}</td><td>{{ item.proposal }}</td><td>{{ item.unit }}</td><td>{{ item.basis }}</td><td>{{ item.limitations }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if analysis.missing_inputs %}
+    <h3>Données à compléter</h3>
+    <ul>{% for item in analysis.missing_inputs %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <h3>Références</h3>
+    <ul>
+      {% for citation in analysis.citations %}
+      <li><a href="{% static 'docs/references/ro-screening-basis.md' %}">Base de présélection RO</a> — section : {{ citation.section }}</li>
+      {% endfor %}
+    </ul>
+    <p class="planning-analysis-disclaimer">Cette sortie est générée par IA, peut contenir des erreurs et ne remplace pas une projection constructeur, les limites fabricant à jour ni la validation d’un ingénieur.</p>
+  </section>
+  {% endif %}
+
+  {% if plan %}
+  <section class="planning-preview" aria-labelledby="planning-preview-title">
+    <div class="planning-preview-heading">
+      <div>
+        <p class="eyebrow">Brouillon Gemini · à vérifier</p>
+        <h2 id="planning-preview-title">{{ plan.project_name }}</h2>
+      </div>
+      <p class="planning-finish">Fin prévisionnelle estimée<br><strong>{{ plan.finish|date:"j F Y H:i" }}</strong></p>
+    </div>
+
+    <p class="planning-calendar-note">Calendrier : {{ plan.working_days_per_week }} jours ouvrés par semaine, 8 h par jour. Une unité de ressource correspond à un ETP générique. Aucun taux de coût n’est fourni.</p>
+
+    <h3>Hypothèses générées par Gemini</h3>
+    <ul class="planning-assumptions">{% for assumption in plan.proposal.assumptions %}<li>{{ assumption }}</li>{% endfor %}</ul>
+
+    <div class="table-scroll" role="region" aria-label="Aperçu des tâches générées" tabindex="0">
+      <table class="planning-table">
+        <thead><tr><th>Phase / code</th><th>Activité</th><th>Début estimé</th><th>Fin estimée</th><th>Durée ouvrée</th><th>Affectations génériques</th><th>Prédécesseurs</th></tr></thead>
+        <tbody>
+          {% for item in plan.activities %}
+          <tr>
+            <td>Phase {{ item.activity.phase_number }}<br><code>{{ item.activity.activity_code }}</code></td>
+            <td>{{ item.activity.name }}</td>
+            <td>{{ item.start|date:"j M Y H:i" }}</td>
+            <td>{{ item.finish|date:"j M Y H:i" }}</td>
+            <td>{{ item.activity.duration_workdays }} j</td>
+            <td>            {% for assignment in item.activity.resources %}{{ assignment.role_label }} — {{ assignment.fte_percent }} % (ETP){% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+            <td>{{ item.activity.predecessors|join:", "|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form class="planning-download-form" method="post" action="{% url 'ro_planning:schedule' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="download">
+      <input type="hidden" name="preview_token" value="{{ preview_token }}">
+      <button class="button button-primary" type="submit">Télécharger le fichier XER P6 22.12</button>
+    </form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

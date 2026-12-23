@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Méthodologie et limites | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Architecture de l’application RO, calculs déterministes, usage encadré de Gemini, références et limites à valider.{% endblock %}
+
+{% block content %}
+<section class="methodology-hero page-width" aria-labelledby="methodology-title">
+  <p class="eyebrow">Démarche · sources · limites</p>
+  <h1 id="methodology-title">Méthodologie et limites de l’outil.</h1>
+  <p class="methodology-lede">Cette page décrit les mécanismes réellement présents dans l’application et distingue les calculs reproductibles des propositions générées par IA.</p>
+</section>
+
+<section class="methodology-content page-width" aria-label="Architecture et périmètre scientifique">
+  <section aria-labelledby="architecture-title">
+    <h2 id="architecture-title">Architecture de l’application</h2>
+    <ol class="methodology-steps">
+      <li><h3>Références métier</h3><p>Les fichiers de <code>.github/skills/</code> et les documents de <code>static/docs/references/</code> contiennent des règles et références consultables. Ce sont des documents d’appui; Django ne les exécute pas comme du code.</p></li>
+      <li><h3>Entrées validées</h3><p>Les formulaires Django valident les données et les unités saisies côté serveur avant le calcul ou l’envoi à un service externe.</p></li>
+      <li><h3>Calculs déterministes Python</h3><p>Le calculateur RO applique des équations explicites aux entrées fournies et retourne des résultats reproductibles. Les formules et hypothèses sont détaillées dans la page du calculateur et le rapport PDF.</p></li>
+      <li><h3>Gemini, uniquement pour les fonctions génératives</h3><p>Gemini peut rédiger une analyse structurée, des recommandations et un brouillon de planning. Les réponses sont validées par schéma; Gemini ne remplace pas le moteur de calcul, une projection membranaire ni la décision d’un ingénieur.</p></li>
+      <li><h3>Interface web Django</h3><p>Les vues relient formulaires, calculs et services; les templates affichent les résultats, leurs unités, les hypothèses et les limites. Les valeurs EVM de cette page ne sont pas archivées.</p></li>
+    </ol>
+    <p class="methodology-notice" role="note"><strong>À propos de l’« orchestrateur » :</strong> le fichier <code>.github/skills/ro-orchestrateur.md</code> décrit une méthode de pilotage pour un agent ou un opérateur; ce n’est pas un orchestrateur logiciel exécuté par le site.</p>
+  </section>
+
+  <section aria-labelledby="methods-title">
+    <h2 id="methods-title">Calculs et références</h2>
+    <ul class="methodology-list">
+      <li>Bilans de débit, estimation arithmétique du nombre d’éléments et estimation de puissance selon les entrées du calculateur.</li>
+      <li>La pression osmotique est idéale et n’est calculée qu’avec l’analyse ionique complète attendue; elle n’est pas une NDP.</li>
+      <li>Le rapport PDF expose entrées, équations, résultats et limites. La note de présélection RO est disponible dans les <a href="{% static 'docs/references/ro-screening-basis.md' %}">documents de référence</a>.</li>
+      <li>Le guide métier cite notamment ASTM D4516 pour la normalisation des performances; l’application ne certifie pas la conformité à cette norme.</li>
+      <li>Les exigences réglementaires, limites membrane et critères projet doivent être sourcés dans leurs documents applicables et confirmés par les responsables compétents.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title">Limites actuelles</h2>
+    <ul class="methodology-list">
+      <li>Aucune projection RO élément par élément, vérification de saturation ou sélection finale de membrane n’est calculée.</li>
+      <li>Les courbes de pompe, NPSH, transitoires, pertes de réseau, sélection/efficacité ERD et consommation auxiliaire ne sont pas validés par le calculateur.</li>
+      <li>Le passage en sel ou en bore et l’impact de température sur la performance membrane ne sont pas modélisés.</li>
+      <li>Les recommandations Gemini peuvent être inexactes; seules les données fournies et la référence autorisée lui sont transmises pour l’analyse. Toute sortie doit être revue par un ingénieur.</li>
+      <li>Les fonctions de benchmarking, de sensibilité multi-paramètres, de coût/carbone avec ERD et de scénario de mitigation restent à finaliser après validation des données de référence.</li>
+    </ul>
+  </section>
+
+  <section id="risk-method" aria-labelledby="risk-method-title">
+    <h2 id="risk-method-title">EVM et registre des risques</h2>
+    <p>SPI = EV / PV et CPI = EV / AC. Les seuils de couleurs sont fournis par l’utilisateur à partir des règles du projet. Une alerte EVM peut devenir un KRI à inscrire au registre, mais elle ne fixe pas à elle seule une cotation P×G ni un risque résiduel.</p>
+    <p>Le registre initial et ses conventions de cotation sont décrits dans <code>.github/skills/analyses-de-risques.md</code>. Les seuils proposés dans cette référence doivent être confirmés ou remplacés par les critères approuvés du projet.</p>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,182 @@
+<div id="calculator-widget">
+  <form
+    class="calculator-form"
+    method="post"
+    action="{% url 'ro_calculator:calculator' %}"
+    hx-post="{% url 'ro_calculator:calculator' %}"
+    hx-target="#calculator-widget"
+    hx-swap="outerHTML"
+    hx-indicator="#calculator-indicator">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% include "ro_calculator/_field.html" with field=form.permeate_flow_m3h %}
+      {% include "ro_calculator/_field.html" with field=form.recovery_percent %}
+      {% include "ro_calculator/_field.html" with field=form.design_flux_lmh %}
+      {% include "ro_calculator/_field.html" with field=form.element_area_m2 %}
+      {% include "ro_calculator/_field.html" with field=form.pump_pressure_rise_bar %}
+      {% include "ro_calculator/_field.html" with field=form.pump_efficiency_percent %}
+      {% include "ro_calculator/_field.html" with field=form.motor_efficiency_percent %}
+      {% include "ro_calculator/_field.html" with field=form.vfd_efficiency_percent %}
+    </div>
+
+    <fieldset class="optional-fields">
+      <legend>Conditions d’eau et configuration (facultatif)</legend>
+      <p class="field-help">Ces informations documentent le cas. La température, le pH, le SDI15, la turbidité, les composés traces, l’origine et le prétraitement ne sont pas utilisés pour prédire la performance membranaire.</p>
+      <div class="form-grid">
+        {% include "ro_calculator/_field.html" with field=form.minimum_temperature_c %}
+        {% include "ro_calculator/_field.html" with field=form.design_temperature_c %}
+        {% include "ro_calculator/_field.html" with field=form.maximum_temperature_c %}
+        {% include "ro_calculator/_field.html" with field=form.feed_ph %}
+        {% include "ro_calculator/_field.html" with field=form.sdi15 %}
+        {% include "ro_calculator/_field.html" with field=form.turbidity_ntu %}
+        {% include "ro_calculator/_field.html" with field=form.iron_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.manganese_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.boron_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.toc_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.free_chlorine_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.alkalinity_mg_l_as_caco3 %}
+        {% include "ro_calculator/_field.html" with field=form.feed_source %}
+        {% include "ro_calculator/_field.html" with field=form.pretreatment_summary %}
+        {% include "ro_calculator/_field.html" with field=form.elements_per_pressure_vessel %}
+      </div>
+    </fieldset>
+
+    <fieldset class="optional-fields">
+      <legend>Bilan de sel simplifié par TDS (facultatif)</legend>
+      <p class="field-help">Le TDS d’alimentation peut être saisi seul pour documenter l’eau brute; ajoutez le TDS du perméat pour calculer le bilan massique global simplifié.</p>
+      <div class="form-grid">
+        {% include "ro_calculator/_field.html" with field=form.feed_tds_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.permeate_tds_mg_l %}
+      </div>
+    </fieldset>
+
+    <fieldset class="optional-fields">
+      <legend>Analyse des ions principaux (facultatif)</legend>
+      <p class="field-help">Renseignez chaque ion, y compris les espèces absentes à 0 mg/L. L’outil calcule seulement une pression osmotique idéale d’alimentation et un contrôle de cohérence des charges; il ne calcule pas l’entartrage ni la NDP.</p>
+      <div class="form-grid">
+        {% include "ro_calculator/_field.html" with field=form.calcium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.magnesium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.sodium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.potassium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.barium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.strontium_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.chloride_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.sulfate_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.bicarbonate_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.carbonate_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.nitrate_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.fluoride_mg_l %}
+        {% include "ro_calculator/_field.html" with field=form.silica_mg_l %}
+      </div>
+    </fieldset>
+
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit" name="action" value="calculate">Calculer l’estimation</button>
+      <button class="outlined-link" type="submit" name="action" value="compare">Calculer et ajouter à la comparaison</button>
+      <span class="htmx-indicator" id="calculator-indicator" role="status">Calcul en cours…</span>
+    </div>
+  </form>
+
+  <div id="calculator-result" class="calculator-result" aria-live="polite" aria-atomic="true">
+    {% if result %}
+      <h2>Résultats de présélection</h2>
+      <p class="result-intro">Valeurs calculées à partir des entrées saisies. Le nombre d’éléments est arrondi au supérieur; le flux moyen est recalculé sur la surface retenue.</p>
+      <div class="table-wrap">
+        <table class="results-table">
+          <tbody>
+            <tr><th scope="row">Débit de perméat</th><td>{{ result.permeate_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Conversion / récupération</th><td>{{ result.recovery_percent|floatformat:2 }} %</td></tr>
+            <tr><th scope="row">Débit d’alimentation estimé</th><td>{{ result.feed_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Débit de concentrat estimé</th><td>{{ result.concentrate_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Nombre d’éléments estimé</th><td>{{ result.element_count }}</td></tr>
+            {% if result.estimated_pressure_vessel_count %}
+              <tr><th scope="row">Nombre arithmétique estimé de tubes sous pression</th><td>{{ result.estimated_pressure_vessel_count }}</td></tr>
+            {% endif %}
+            <tr><th scope="row">Surface active installée estimée</th><td>{{ result.total_membrane_area_m2|floatformat:2 }} m²</td></tr>
+            <tr><th scope="row">Flux moyen après arrondi</th><td>{{ result.average_flux_lmh|floatformat:2 }} LMH</td></tr>
+            <tr><th scope="row">Puissance estimée à l’arbre</th><td>{{ result.pump_shaft_power_kw|floatformat:2 }} kW</td></tr>
+            <tr><th scope="row">Puissance électrique estimée</th><td>{{ result.pump_electrical_power_kw|floatformat:2 }} kW</td></tr>
+            <tr><th scope="row">SEC estimée — pompe HP seule</th><td>{{ result.specific_energy_kwh_m3|floatformat:3 }} kWh/m³</td></tr>
+            {% if result.feed_ideal_osmotic_pressure_bar != None %}
+              <tr><th scope="row">Pression osmotique idéale estimée à l’alimentation</th><td>{{ result.feed_ideal_osmotic_pressure_bar|floatformat:3 }} bar</td></tr>
+            {% endif %}
+            {% if result.ionic_charge_balance_error_percent != None %}
+              <tr><th scope="row">Écart de bilan ionique (contrôle de cohérence)</th><td>{{ result.ionic_charge_balance_error_percent|floatformat:2 }} %</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if result.concentrate_tds_mg_l %}
+        <h3 class="salt-title">Bilan de sel indicatif (TDS)</h3>
+        <p>Approximation sans précipitation ni réaction chimique; TDS en mg/L, masses en kg/h.</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <tbody>
+              <tr><th scope="row">TDS estimé du concentrat</th><td>{{ result.concentrate_tds_mg_l|floatformat:1 }} mg/L</td></tr>
+              <tr><th scope="row">Masse de TDS à l’alimentation</th><td>{{ result.feed_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+              <tr><th scope="row">Masse de TDS au perméat</th><td>{{ result.permeate_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+              <tr><th scope="row">Masse de TDS au concentrat</th><td>{{ result.concentrate_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+      <p class="form-actions">
+        <a class="button button-primary" href="{{ simulation_url }}">Voir ces résultats dans la simulation 3D</a>
+        <a class="outlined-link" href="{{ planning_url }}">Analyser ce cas avec Gemini</a>
+        <a class="outlined-link" href="{{ report_url }}">Télécharger le rapport PDF</a>
+      </p>
+    {% else %}
+      <p class="result-placeholder">Renseignez les champs requis puis calculez pour afficher une estimation. Les valeurs d’entrée resteront affichées en cas d’erreur.</p>
+    {% endif %}
+  </div>
+
+  {% if comparison_cases %}
+    <section class="calculator-comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">Comparaison temporaire des scénarios</h2>
+      <p>Jusqu’à trois résultats sont conservés dans cette session pendant 24 heures; ils ne sont pas archivés dans le compte.</p>
+      {% if comparison_notice %}<p role="status">{{ comparison_notice }}</p>{% endif %}
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Cas</th>
+              <th scope="col">Perméat (m³/h)</th>
+              <th scope="col">Récupération (%)</th>
+              <th scope="col">Concentrat (m³/h)</th>
+              <th scope="col">Éléments</th>
+              <th scope="col">Tubes*</th>
+              <th scope="col">Puissance HP (kW)</th>
+              <th scope="col">SEC HP (kWh/m³)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for case in comparison_cases %}
+            <tr>
+              <th scope="row">{{ case.label }}</th>
+              <td>{{ case.permeate_flow_m3h }}</td>
+              <td>{{ case.recovery_percent }}</td>
+              <td>{{ case.concentrate_flow_m3h }}</td>
+              <td>{{ case.element_count }}</td>
+              <td>{{ case.estimated_pressure_vessel_count }}</td>
+              <td>{{ case.pump_electrical_power_kw }}</td>
+              <td>{{ case.specific_energy_kwh_m3 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="field-help">* Arrondi arithmétique, si le nombre d’éléments par tube a été saisi.</p>
+      <form method="post" action="{% url 'ro_calculator:calculator' %}" hx-post="{% url 'ro_calculator:calculator' %}" hx-target="#calculator-widget" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clear_comparison">
+        <button class="outlined-link" type="submit">Effacer la comparaison</button>
+      </form>
+    </section>
+  {% endif %}
+</div>

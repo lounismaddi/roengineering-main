@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block meta_description %}Alluro Hydraulics Engineering — ingénierie du dessalement et du traitement de l’eau par osmose inverse.{% endblock %}">
+  <title>{% block title %}Alluro Hydraulics Engineering{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="{% url 'pages:home' %}" aria-label="Alluro Hydraulics Engineering — accueil">
+      <img src="{% static 'img/logo-alluro.png' %}" alt="Alluro Hydraulics Engineering" width="744" height="276">
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="{% url 'pages:services' %}">Services</a>
+      <a href="{% url 'pages:osmosis' %}">Osmose inverse</a>
+      <a href="{% url 'ro_planning:simulation_3d' %}">Simulation 3D</a>
+      <a href="{% url 'ro_planning:schedule' %}">Planning P6</a>
+      <a href="{% url 'ro_calculator:calculator' %}">Calculateur</a>
+      <a href="{% url 'pages:evm' %}">Pilotage EVM</a>
+      <a href="{% url 'pages:methodology' %}">Méthodologie</a>
+      <a href="{% url 'pages:about' %}">À propos</a>
+      <a class="nav-cta" href="{% url 'pages:contact' %}">Contact</a>
+    </nav>
+  </header>
+  <main id="contenu">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-brand" href="{% url 'pages:home' %}">Alluro Hydraulics Engineering</a>
+      <p>Ingénierie du dessalement et du traitement de l’eau par osmose inverse.</p>
+      <p class="footer-note"><a href="mailto:{{ company_contact.email }}">{{ company_contact.email }}</a> · <a href="tel:{{ company_contact.phone_href }}">{{ company_contact.phone }}</a></p>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

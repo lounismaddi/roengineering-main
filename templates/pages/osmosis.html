@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Osmose inverse : principe et flux | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Comprendre le principe de l’osmose inverse, les étapes de traitement, le perméat et le concentrat.{% endblock %}
+
+{% block content %}
+<section class="osmosis-hero page-width" aria-labelledby="osmosis-title">
+  <p class="eyebrow">Comprendre l’osmose inverse</p>
+  <h1 id="osmosis-title">Une membrane, deux flux, des choix de conception liés à l’eau.</h1>
+  <p class="osmosis-lede">L’osmose inverse (OI) utilise une pression appliquée à l’eau d’alimentation pour faire passer une partie de l’eau à travers une membrane, à l’encontre du gradient osmotique. La majorité des sels dissous est retenue dans le flux concentré; la séparation réelle dépend de la membrane et des conditions d’exploitation.</p>
+</section>
+
+<section class="ro-diagram-section page-width" aria-labelledby="diagram-title">
+  <figure class="ro-diagram">
+    <figcaption id="diagram-title">Schéma de principe d’une filière d’osmose inverse</figcaption>
+    <ol class="ro-train" aria-label="Étapes, de l’eau d’alimentation jusqu’aux membranes d’osmose inverse">
+      <li class="ro-step">
+        <span class="ro-step-number">01</span>
+        <strong>Eau d’alimentation</strong>
+        <p>Source, débit et analyse d’eau définissent le cas de conception.</p>
+      </li>
+      <li class="ro-step">
+        <span class="ro-step-number">02</span>
+        <strong>Prétraitement</strong>
+        <p>Filière adaptée aux particules, matières et risques de colmatage ou d’entartrage.</p>
+      </li>
+      <li class="ro-step">
+        <span class="ro-step-number">03</span>
+        <strong>Filtre de sécurité</strong>
+        <p>Filtration finale avant les membranes; le seuil est défini selon l’équipement.</p>
+      </li>
+      <li class="ro-step">
+        <span class="ro-step-number">04</span>
+        <strong>Pompe haute pression</strong>
+        <p>Apporte la pression nécessaire à la séparation et compense les pertes du système.</p>
+      </li>
+      <li class="ro-step">
+        <span class="ro-step-number">05</span>
+        <strong>Membranes OI</strong>
+        <p>Séparent l’eau traversant la membrane du flux de sels concentrés.</p>
+      </li>
+    </ol>
+    <div class="ro-outputs" aria-label="Deux flux sortent du procédé membranaire">
+      <section class="ro-output ro-permeate" aria-labelledby="permeate-title">
+        <p class="output-label">Flux produit</p>
+        <h2 id="permeate-title">Perméat</h2>
+        <p>Eau passée à travers la membrane. Une reminéralisation, une désinfection ou un autre post-traitement peuvent être nécessaires selon l’usage et la qualité visée.</p>
+      </section>
+      <section class="ro-output ro-concentrate" aria-labelledby="concentrate-title">
+        <p class="output-label">Flux retenu</p>
+        <h2 id="concentrate-title">Concentrat</h2>
+        <p>Flux contenant les sels retenus et les autres constituants concentrés. Son débit, sa composition et sa voie de gestion doivent être étudiés pour le site.</p>
+      </section>
+    </div>
+    <p class="diagram-note">Schéma simplifié : les traitements, les équipements et l’organisation des étages ne sont pas identiques pour toutes les eaux.</p>
+  </figure>
+</section>
+
+<section class="osmosis-details page-width" aria-label="Éléments qui influencent la conception">
+  <article class="osmosis-detail">
+    <p class="eyebrow">En amont</p>
+    <h2>Pourquoi caractériser l’eau brute ?</h2>
+    <p>Le TDS seul ne suffit pas à fixer la récupération ou le prétraitement. Il faut notamment connaître les ions, le pH, l’alcalinité, la silice, les métaux, la turbidité, le SDI<sub>15</sub>, les matières organiques et le chlore, avec le contexte de prélèvement.</p>
+    <p>La qualité peut varier selon la saison et les conditions de pompage. Les analyses manquantes doivent rester identifiées, pas remplacées par des valeurs supposées.</p>
+  </article>
+  <article class="osmosis-detail screening-note">
+    <p class="eyebrow">Repères de présélection</p>
+    <h2>Des limites à confirmer avec le fabricant.</h2>
+    <p>Valeurs de screening usuelles à l’entrée des membranes : SDI<sub>15</sub> &lt; 5 (objectif &lt; 3), turbidité &lt; 1 NTU, fer &lt; 0,05 mg/L et absence de chlore libre mesurable pour les membranes polyamide.</p>
+    <p>Ces repères ne constituent pas une garantie de performance. Les limites de la membrane sélectionnée et les exigences du prétraitement priment.</p>
+  </article>
+</section>
+
+<section class="design-factors">
+  <div class="page-width">
+    <p class="eyebrow">À vérifier pour chaque projet</p>
+    <h2>La conception va au-delà du choix d’une membrane.</h2>
+    <ul class="factor-list">
+      <li><strong>Qualité et température :</strong> analyse représentative, variations saisonnières et cas de conception documentés.</li>
+      <li><strong>Récupération et concentrat :</strong> bilan eau/sel, limites d’entartrage et solution de rejet compatibles avec le site.</li>
+      <li><strong>Pression et énergie :</strong> calculs hydrauliques, pertes de charge, sélection de pompe et périmètre de consommation explicités.</li>
+      <li><strong>Validation :</strong> projection élément par élément dans le logiciel actuel du fabricant, avec contrôles des limites d’exploitation.</li>
+    </ul>
+    <p class="engineering-note">Une explication générale ou une estimation ne remplace ni une analyse d’eau complète, ni une projection constructeur, ni la validation de l’ingénieur responsable.</p>
+  </div>
+</section>
+
+<section class="osmosis-cta page-width" aria-labelledby="osmosis-cta-title">
+  <div>
+    <p class="eyebrow">Poursuivre</p>
+    <h2 id="osmosis-cta-title">Relier le procédé aux phases du projet.</h2>
+    <p>Parcourez la trame des phases et domaines techniques, ou consultez le calculateur indicatif lorsqu’il sera disponible.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-primary" href="{% url 'pages:services' %}">Voir les phases du projet</a>
+    <a class="text-link" href="{% url 'ro_calculator:calculator' %}">Calculateur indicatif</a>
+  </div>
+</section>
+{% endblock %}

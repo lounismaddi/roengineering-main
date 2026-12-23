@@ -1,0 +1,13 @@
+{
+  "name": "alluro-hydraulics-engineering",
+  "private": true,
+  "scripts": {
+    "vendor:three": "node scripts/vendor-three.mjs"
+  },
+  "devDependencies": {
+    "htmx.org": "2.0.11"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

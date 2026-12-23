@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Contact et demande de devis | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Contactez Alluro Hydraulics Engineering ou transmettez une demande de devis pour un projet de dessalement et de traitement de l’eau.{% endblock %}
+
+{% block content %}
+<section class="contact-hero page-width" aria-labelledby="contact-title">
+  <p class="eyebrow">Contact</p>
+  <h1 id="contact-title">Parlons de votre projet.</h1>
+  <p class="contact-intro">Écrivez-nous au sujet de votre besoin en dessalement ou en traitement de l’eau par osmose inverse.</p>
+</section>
+
+<section class="contact-layout page-width" aria-label="Coordonnées et demande de devis">
+  <div class="contact-details">
+    <h2>Nous joindre</h2>
+    <dl class="contact-list">
+      <div>
+        <dt>E-mail</dt>
+        <dd><a href="mailto:{{ company_contact.email }}">{{ company_contact.email }}</a></dd>
+      </div>
+      <div>
+        <dt>Téléphone</dt>
+        <dd><a href="tel:{{ company_contact.phone_href }}">{{ company_contact.phone }}</a></dd>
+      </div>
+      <div>
+        <dt>Adresse</dt>
+        <dd>{{ company_contact.address }}</dd>
+      </div>
+      <div>
+        <dt>Horaires</dt>
+        <dd>{{ company_contact.hours }}</dd>
+      </div>
+    </dl>
+    <h3>Réseaux sociaux</h3>
+    <ul class="contact-social-links">
+      {% for social in company_contact.social_links %}
+      <li><a href="{{ social.url }}" target="_blank" rel="noopener noreferrer">{{ social.name }} <span class="visually-hidden">(nouvel onglet)</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="contact-form-panel">
+    <h2>Demande de devis</h2>
+    {% if sent %}
+    <p class="contact-status contact-status-success" role="status">Votre demande a bien été envoyée.</p>
+    {% elif not contact_form_enabled %}
+    <p class="contact-status contact-status-warning" role="status">Le formulaire n'est pas encore en service. Vous pouvez nous contacter à <a href="mailto:{{ company_contact.email }}">{{ company_contact.email }}</a> ou au <a href="tel:{{ company_contact.phone_href }}">{{ company_contact.phone }}</a>.</p>
+    {% endif %}
+    {% if service_error %}
+    <p class="contact-status contact-status-error" role="alert">{{ service_error }} Contactez-nous à <a href="mailto:{{ company_contact.email }}">{{ company_contact.email }}</a> ou au <a href="tel:{{ company_contact.phone_href }}">{{ company_contact.phone }}</a>.</p>
+    {% endif %}
+
+    <form class="calculator-form contact-form" method="post" action="{% url 'pages:contact' %}">
+      {% csrf_token %}
+      <fieldset {% if not contact_form_enabled or sent %}disabled{% endif %}>
+        <legend class="visually-hidden">Votre demande de devis</legend>
+        {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="form-grid">
+          {% for field in form %}
+          {% if field.name == "website" %}
+          <div class="contact-honeypot" aria-hidden="true">{{ field.label_tag }}{{ field }}</div>
+          {% else %}
+          <div class="field-group{% if field.name == 'message' %} contact-message-field{% endif %}">
+            {{ field.label_tag }}
+            {{ field }}
+            <div class="field-errors" id="id_{{ field.name }}_errors">
+              {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button class="button button-primary" type="submit" {% if not contact_form_enabled or sent %}disabled{% endif %}>Envoyer la demande</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

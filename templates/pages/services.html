@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Services par phase de projet | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Trame des six phases d’un projet de dessalement et des domaines techniques associés. Prestations Alluro à confirmer.{% endblock %}
+
+{% block content %}
+<section class="services-hero page-width" aria-labelledby="services-title">
+  <p class="eyebrow">Services · phases de projet</p>
+  <h1 id="services-title">Un projet d’osmose inverse, six phases à structurer.</h1>
+  <p class="services-lede">Cette page organise les domaines techniques d’un projet, de la faisabilité à l’exploitation. Elle ne confirme pas que ces prestations sont toutes proposées aujourd’hui par Alluro.</p>
+  <div class="scope-alert" role="note">
+    <strong>Périmètre à confirmer</strong>
+    <span>Les contenus ci-dessous sont une trame éditoriale basée sur les phases de projet demandées. Ils devront être ajustés à la liste réelle des prestations d’Alluro avant publication comme offre commerciale.</span>
+  </div>
+</section>
+
+<section class="services-section page-width" aria-label="Domaines associés aux phases du projet">
+  <ol class="services-timeline">
+    {% for phase in service_phases %}
+    <li class="service-phase">
+      <div class="service-phase-marker" aria-hidden="true">{{ phase.number }}</div>
+      <div class="service-phase-content">
+        <div class="service-phase-heading">
+          <div>
+            <p class="phase-kicker">Phase {{ phase.number }}</p>
+            <h2>{{ phase.name }}</h2>
+          </div>
+          <p class="phase-summary">{{ phase.summary }}</p>
+        </div>
+        <ul class="service-domain-list">
+          {% for domain in phase.domains %}
+          <li class="service-domain">
+            <div class="domain-heading">
+              <h3>{{ domain.name }}</h3>
+              <span class="scope-label">À confirmer</span>
+            </div>
+            <p>{{ domain.description }}</p>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="calculator-limitations" aria-labelledby="methodology-title">
+  <div class="page-width">
+    <p class="eyebrow">Trame indicative, non contractuelle</p>
+    <h2 id="methodology-title">Une démarche à cadrer avec les données du site.</h2>
+    <p>Cette méthode sert à structurer une demande d’étude; elle ne confirme ni une prestation disponible ni un livrable déjà contractuel.</p>
+    <ol class="factor-list">
+      <li><strong>Qualifier les entrées :</strong> débit et qualité de perméat, analyse d’eau, températures, prétraitement, contraintes de rejet et données du site.</li>
+      <li><strong>Comparer les scénarios :</strong> expliciter les hypothèses, bilans d’eau et de sel, limites d’exploitation et informations manquantes.</li>
+      <li><strong>Faire valider la conception :</strong> vérifier les membranes, pompes, matériaux, équipements et projections avec les fabricants et les ingénieurs concernés.</li>
+    </ol>
+    <p>Les références, résultats de projets et certifications ne sont pas publiés en l’absence d’éléments réels vérifiés et autorisés.</p>
+  </div>
+</section>
+
+<section class="project-management-section" aria-labelledby="management-title">
+  <div class="page-width management-inner">
+    <div>
+      <p class="eyebrow">Transversal aux six phases</p>
+      <h2 id="management-title">{{ project_management.name }}</h2>
+    </div>
+    <p>{{ project_management.description }} <span class="scope-label">À confirmer</span></p>
+  </div>
+</section>
+
+<section class="services-contact page-width" aria-labelledby="services-contact-title">
+  <div>
+    <p class="eyebrow">Prochaine étape</p>
+    <h2 id="services-contact-title">Préciser le périmètre réel des prestations.</h2>
+    <p>Les coordonnées et le formulaire de demande de devis seront ajoutés après confirmation des informations de l’entreprise.</p>
+  </div>
+  <a class="button button-primary" href="{% url 'pages:contact' %}">Informations de contact</a>
+</section>
+{% endblock %}

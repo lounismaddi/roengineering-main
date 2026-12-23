@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Pilotage EVM | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Calculez les indicateurs SPI et CPI à partir des valeurs planifiée, acquise et réelle fournies par votre projet.{% endblock %}
+
+{% block content %}
+<section class="methodology-hero page-width" aria-labelledby="evm-title">
+  <p class="eyebrow">Pilotage projet · Earned Value Management</p>
+  <h1 id="evm-title">Suivre les écarts de coût et de délai.</h1>
+  <p class="methodology-lede">Saisissez des valeurs cumulées à la même date de statut. Les seuils de couleur sont définis par vous selon les règles de votre projet; aucune donnée n’est enregistrée.</p>
+  <div class="planning-warning" role="note">
+    <strong>Indicateurs de pilotage, pas une prévision.</strong>
+    <span>Le SPI et le CPI décrivent les valeurs saisies; ils ne calculent pas automatiquement le chemin critique, le coût à terminaison ou un score de risque P×G.</span>
+  </div>
+</section>
+
+<section class="evm-layout page-width" aria-label="Calcul des indicateurs EVM">
+  <div class="evm-input-panel">
+    <h2>Données à la date de statut</h2>
+    <p>PV, EV et AC doivent couvrir le même périmètre, la même période cumulée et la même unité monétaire.</p>
+    <form class="calculator-form evm-form" method="post" action="{% url 'pages:evm' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      {% endif %}
+      <div class="evm-fields">
+        {% for field in form %}
+        <div class="field-group">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<p class="field-help" id="id_{{ field.name }}_help">{{ field.help_text }}</p>{% endif %}
+          <div class="field-errors" id="id_{{ field.name }}_errors">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="button button-primary" type="submit">Calculer SPI et CPI</button>
+    </form>
+  </div>
+
+  {% if metrics %}
+  <section class="evm-results" aria-labelledby="evm-results-title" aria-live="polite">
+    <h2 id="evm-results-title">Indicateurs calculés</h2>
+    <p>Unité monétaire : {{ cost_unit }}</p>
+    <div class="evm-metric-grid">
+      <article class="evm-metric">
+        <h3>SPI · performance délai</h3>
+        <p class="evm-index">{{ metrics.spi|floatformat:3 }}</p>
+        <p>EV / PV</p>
+        <p>SV = EV − PV : {{ metrics.schedule_variance|floatformat:2 }} {{ cost_unit }}</p>
+        <p class="evm-status evm-status-{{ metrics.spi_status }}">
+          {% if metrics.spi_status == "green" %}Vert · au niveau ou au-dessus du seuil cible
+          {% elif metrics.spi_status == "orange" %}Orange · vigilance selon le seuil projet
+          {% else %}Rouge · sous le seuil d’alerte défini{% endif %}
+        </p>
+      </article>
+      <article class="evm-metric">
+        <h3>CPI · performance coût</h3>
+        <p class="evm-index">{{ metrics.cpi|floatformat:3 }}</p>
+        <p>EV / AC</p>
+        <p>CV = EV − AC : {{ metrics.cost_variance|floatformat:2 }} {{ cost_unit }}</p>
+        <p class="evm-status evm-status-{{ metrics.cpi_status }}">
+          {% if metrics.cpi_status == "green" %}Vert · au niveau ou au-dessus du seuil cible
+          {% elif metrics.cpi_status == "orange" %}Orange · vigilance selon le seuil projet
+          {% else %}Rouge · sous le seuil d’alerte défini{% endif %}
+        </p>
+      </article>
+    </div>
+    <p class="evm-risk-link">Une alerte SPI/CPI est un KRI à examiner dans le registre des risques; elle ne détermine pas automatiquement la probabilité ou la gravité. Consultez la <a href="{% url 'pages:methodology' %}#risk-method">méthode de suivi des risques</a>.</p>
+    <dl class="evm-input-summary">
+      <div><dt>PV · valeur planifiée</dt><dd>{{ metrics.planned_value|floatformat:2 }} {{ cost_unit }}</dd></div>
+      <div><dt>EV · valeur acquise</dt><dd>{{ metrics.earned_value|floatformat:2 }} {{ cost_unit }}</dd></div>
+      <div><dt>AC · coût réel</dt><dd>{{ metrics.actual_cost|floatformat:2 }} {{ cost_unit }}</dd></div>
+      <div><dt>Seuils configurés</dt><dd>Orange &lt; {{ metrics.target_threshold|floatformat:3 }}; rouge &lt; {{ metrics.warning_threshold|floatformat:3 }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

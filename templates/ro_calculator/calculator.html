@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Calculateur RO indicatif | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Estimez des débits, un nombre d’éléments et la puissance d’une pompe RO à partir d’entrées explicites. Résultats indicatifs à valider par un ingénieur.{% endblock %}
+
+{% block content %}
+<section class="calculator-hero page-width" aria-labelledby="calculator-title">
+  <p class="eyebrow">Outil indicatif · estimation de procédé</p>
+  <h1 id="calculator-title">Un premier dimensionnement, avec des hypothèses saisies par vous.</h1>
+  <p class="calculator-lede">Saisissez les paramètres de débit, de récupération, de flux et de pression. Aucun chiffre n’est prérempli : les résultats dépendent uniquement de vos entrées.</p>
+  <div class="calculator-warning" role="note">
+    <strong>Estimation uniquement — validation par un ingénieur requise.</strong>
+    <span>Cet outil n’est ni une projection constructeur, ni un dimensionnement final. Il ne vérifie pas le risque d’entartrage, la qualité garantie du perméat, les limites élément par élément, les pertes du réseau ou les courbes de pompe.</span>
+  </div>
+</section>
+
+<section class="calculator-layout page-width" aria-label="Entrées et méthode du calculateur">
+  <div class="calculator-main">
+    <h2>Entrées de calcul</h2>
+    <p class="calculator-instruction">Utilisez des données de projet ou de fabricant confirmées. La différence de pression demandée est la hausse de pression à travers la pompe, exprimée en bar.</p>
+    {% include "ro_calculator/_calculator_widget.html" %}
+  </div>
+  <aside class="calculator-method" aria-labelledby="method-title">
+    <p class="eyebrow">Méthode</p>
+    <h2 id="method-title">Équations utilisées</h2>
+    <dl class="formula-list">
+      <div>
+        <dt>Débit d’alimentation</dt>
+        <dd><code>Qf = Qp / Y</code></dd>
+      </div>
+      <div>
+        <dt>Débit de concentrat</dt>
+        <dd><code>Qc = Qf − Qp</code></dd>
+      </div>
+      <div>
+        <dt>Éléments nécessaires</dt>
+        <dd><code>N = ceil(Qp × 1 000 / (J × A))</code></dd>
+      </div>
+      <div>
+        <dt>Puissance à l’arbre</dt>
+        <dd><code>P = Qf × ΔP / (36 × ηpompe)</code></dd>
+      </div>
+      <div>
+        <dt>Puissance électrique et énergie spécifique</dt>
+        <dd><code>Pel = P / (ηmoteur × ηvariateur)</code><br><code>SEC = Pel / Qp</code></dd>
+      </div>
+      <div>
+        <dt>Bilan de sel facultatif</dt>
+        <dd><code>Cc = (Qf × Cf − Qp × Cp) / Qc</code></dd>
+      </div>
+      <div>
+        <dt>Nombre indicatif de tubes (si saisi)</dt>
+        <dd><code>Ntubes = ceil(Néléments / éléments par tube)</code></dd>
+      </div>
+      <div>
+        <dt>Pression osmotique idéale d’alimentation (analyse ionique saisie)</dt>
+        <dd><code>π = 0,08314 × T(K) × Σcᵢ(mol/L)</code></dd>
+      </div>
+      <div>
+        <dt>Contrôle de cohérence des charges ioniques</dt>
+        <dd><code>100 × |Σ cations − Σ anions| / ((Σ cations + Σ anions) / 2)</code></dd>
+      </div>
+    </dl>
+    <p class="method-note">J en LMH, A en m² par élément, débits en m³/h, pression différentielle en bar, puissance en kW et SEC en kWh/m³. Le bilan ionique compare des équivalents de charge; la pression osmotique est une estimation idéale sans correction d’activité ni spéciation.</p>
+    <p class="method-note">Sans dispositif de récupération d’énergie (ERD) : la pompe haute pression est supposée traiter tout le débit d’alimentation. La puissance exclut les pompes d’appoint, le prétraitement et les auxiliaires.</p>
+  </aside>
+</section>
+
+<section class="calculator-limitations">
+  <div class="page-width">
+    <h2>Ce que cette estimation ne valide pas</h2>
+    <ul class="factor-list">
+      <li><strong>Pression et NDP :</strong> la pression osmotique idéale affichée n’est pas une NDP. La pression de fonctionnement n’est pas calculée à partir des ions.</li>
+      <li><strong>Configuration :</strong> le nombre d’éléments ne fixe ni le nombre de tubes sous pression, ni l’étagement, ni l’équilibrage hydraulique.</li>
+      <li><strong>Projection et entartrage :</strong> aucune projection élément par élément, saturation minérale, qualité de perméat ni conversion admissible n’est calculée.</li>
+      <li><strong>Pompe et énergie :</strong> aucune courbe de pompe, NPSH, ERD, pertes réseau ou auxiliaires; la SEC porte uniquement sur la pompe HP estimée.</li>
+    </ul>
+    <p>Pour une conception, vérifiez aussi les espèces non saisies (dont fer, manganèse, matières organiques et chlore), le rejet du concentrat, les cas de température, les limites par élément et les données membrane avec le logiciel constructeur actuel.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+{% endblock %}
