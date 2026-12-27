@@ -23,6 +23,8 @@ from modules.water_quality import (
     calculate_scaling_indices,
     compare_energy_scenarios,
 )
+from streamlit_pages.charting import render_plotly_chart
+from streamlit_pages.currency import render_currency_converter
 from streamlit_pages.legacy import (
     render_evm_dashboard,
     render_home,
@@ -32,6 +34,7 @@ from streamlit_pages.legacy import (
     render_ro_calculator,
     render_simulation_3d,
 )
+from streamlit_pages.sonelgaz import render_sonelgaz_tariff_simulation
 
 STATIC_IMAGE_DIR = Path(__file__).resolve().parent / "static" / "img"
 ALLURO_WORDMARK_PATH = STATIC_IMAGE_DIR / "logo-alluro.png"
@@ -63,6 +66,7 @@ PAGE_NAMES = (
     "Approvisionnements FAT/SAT",
     "What-if EVM",
     "Calculateur hydraulique",
+    "Taux de change",
     "Méthodologie & limites",
 )
 
@@ -90,7 +94,7 @@ NAV_GROUPS = (
             "Approvisionnements FAT/SAT",
         ),
     ),
-    ("RÉFÉRENCES", ("Méthodologie & limites",)),
+    ("RÉFÉRENCES", ("Taux de change", "Méthodologie & limites")),
 )
 
 
@@ -558,7 +562,7 @@ def render_water_quality() -> None:
             showlegend=False,
             margin=dict(l=20, r=20, t=50, b=20),
         )
-        st.plotly_chart(ion_chart, width="stretch")
+        render_plotly_chart(ion_chart)
     except (TypeError, ValueError) as exc:
         show_input_error(str(exc))
         balance = None
@@ -696,7 +700,7 @@ def render_pretreatment() -> None:
     )
     st.caption("L’abattement affiché provient des turbidités saisies, pas d’une prédiction.")
     dose_names = list(result.reagent_doses_kg_h)
-    st.plotly_chart(
+    render_plotly_chart(
         go.Figure(
             go.Bar(
                 x=dose_names,
@@ -708,8 +712,7 @@ def render_pretreatment() -> None:
             xaxis_title="Réactif",
             yaxis_title="kg/h",
             margin=dict(l=20, r=20, t=50, b=20),
-        ),
-        width="stretch",
+        )
     )
     jar_chart = go.Figure(
         go.Bar(
@@ -723,7 +726,7 @@ def render_pretreatment() -> None:
         yaxis_title="NTU",
         showlegend=False,
     )
-    st.plotly_chart(jar_chart, width="stretch")
+    render_plotly_chart(jar_chart)
     render_report(
         key="pretreatment",
         title="Prétraitement · Jar Test et floculation",
@@ -849,7 +852,8 @@ def render_energy() -> None:
         yaxis_title="kWh/m³ de perméat",
         showlegend=False,
     )
-    st.plotly_chart(energy_chart, width="stretch")
+    render_plotly_chart(energy_chart)
+    render_sonelgaz_tariff_simulation(comparison, permeate_flow)
     render_report(
         key="energie",
         title="Bilan énergétique · comparaison ERD",
@@ -1000,7 +1004,7 @@ def render_risks() -> None:
             yaxis=dict(autorange="reversed", dtick=1),
             xaxis=dict(dtick=1),
         )
-        st.plotly_chart(heat, width="stretch")
+        render_plotly_chart(heat)
 
     st.markdown("**Indicateurs HSE & qualité eau brute**")
     one, two, three = st.columns(3)
@@ -1118,7 +1122,7 @@ def render_procurement() -> None:
         sum(record.get(stage) == "Terminé" for record in records)
         for stage in stage_names
     ]
-    st.plotly_chart(
+    render_plotly_chart(
         go.Figure(
             go.Bar(
                 x=stage_names,
@@ -1129,8 +1133,7 @@ def render_procurement() -> None:
             title="Équipements dont le jalon est terminé",
             yaxis_title="Nombre d’équipements",
             margin=dict(l=20, r=20, t=50, b=20),
-        ),
-        width="stretch",
+        )
     )
     report_rows = tuple(
         (
@@ -1277,7 +1280,7 @@ def render_evm() -> None:
         yaxis_title=unit,
         hovermode="x unified",
     )
-    st.plotly_chart(figure, width="stretch")
+    render_plotly_chart(figure)
     render_report(
         key="evm-what-if",
         title="Pilotage EVM · scénario What-if",
@@ -1432,7 +1435,7 @@ def render_hydraulics() -> None:
         )
     )
     losses.update_layout(title="Pertes de charge · mCE", yaxis_title="mCE", showlegend=False)
-    st.plotly_chart(losses, width="stretch")
+    render_plotly_chart(losses)
     render_report(
         key="hydraulique",
         title="Calcul hydraulique · pertes et DN/PN",
@@ -1551,6 +1554,8 @@ elif page == "Approvisionnements FAT/SAT":
     render_procurement()
 elif page == "What-if EVM":
     render_evm()
+elif page == "Taux de change":
+    render_currency_converter()
 elif page == "Méthodologie & limites":
     render_methodology()
 else:

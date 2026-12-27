@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal
 from html import escape
+from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -13,6 +14,7 @@ from modules.currency import (
     convert_eur_to_dzd,
 )
 from modules.pdf_export import ChartSeries, build_pdf_report
+from streamlit_pages.charting import render_plotly_chart
 from pages.evm import calculate_evm
 from ro_calculator.calculations import ROCalculationInputs, calculate_screening
 from ro_planning.roles import ResourceRole
@@ -27,6 +29,7 @@ from ro_planning.xer_export import XER_TARGET_VERSION, XerExportError, build_xer
 
 NAVY = "#143746"
 MUTED = "#53646B"
+STATIC_IMAGE_DIR = Path(__file__).resolve().parent.parent / "static" / "img"
 
 
 def _navigate_to(page: str) -> None:
@@ -102,6 +105,27 @@ def render_home(page_names: tuple[str, ...]) -> None:
         "les saisies restent dans la session en cours.</div>",
         unsafe_allow_html=True,
     )
+    image_column, context_column = st.columns([1.6, 1], vertical_alignment="center")
+    with image_column:
+        st.image(
+            str(STATIC_IMAGE_DIR / "desalination-plant-illustrative.jpeg"),
+            width="stretch",
+            alt="Vue illustrative d’une installation de dessalement en bord de mer",
+        )
+        st.caption(
+            "Visuel fourni à titre illustratif ; il ne représente pas nécessairement "
+            "un site réalisé par Alluro."
+        )
+    with context_column:
+        st.markdown("### Une chaîne d’ingénierie intégrée")
+        st.write(
+            "Reliez les hypothèses de procédé, les calculs hydrauliques, les "
+            "scénarios énergétiques et le pilotage EPC dans un même espace."
+        )
+        st.caption(
+            "Les résultats restent des estimations tant que les données de site "
+            "et les validations fabricant ne sont pas intégrées."
+        )
 
     metric_columns = st.columns(3)
     metric_columns[0].metric("Modules réunis", f"{len(page_names) - 1}")
@@ -142,6 +166,12 @@ def render_home(page_names: tuple[str, ...]) -> None:
                 ("What-if EVM", "Impact simulé des retards et surcoûts."),
                 ("Risques & HSE", "Matrice P×I, registre HSE et SDI₁₅."),
                 ("Approvisionnements FAT/SAT", "Suivi des jalons d’équipements."),
+            ),
+        ),
+        (
+            "Références & données",
+            (
+                ("Taux de change", "Convertisseur USD/EUR/DZD et historique Frankfurter."),
                 ("Méthodologie & limites", "Équations, hypothèses et périmètre."),
             ),
         ),
@@ -200,6 +230,17 @@ def render_osmosis() -> None:
         "ne valide ni la conformité de l’eau produite ni les autorisations de rejet.</div>",
         unsafe_allow_html=True,
     )
+    with st.expander("Schéma pédagogique de l’osmose inverse", expanded=True):
+        st.image(
+            str(STATIC_IMAGE_DIR / "reverse-osmosis-illustration.jpeg"),
+            width="stretch",
+            alt="Schéma pédagogique du principe et d’un élément spiralé d’osmose inverse",
+        )
+        st.caption(
+            "Illustration fournie à titre pédagogique. Les valeurs représentées, "
+            "dont la plage de pression, ne sont pas calculées ici et ne constituent "
+            "pas une base de dimensionnement ; vérifier les données fabricant."
+        )
 
 
 def render_ro_calculator() -> None:
@@ -294,7 +335,7 @@ def render_ro_calculator() -> None:
         f"Surface active estimée : {result.total_membrane_area_m2:.1f} m² · "
         f"flux moyen après arrondi : {result.average_flux_lmh:.2f} LMH."
     )
-    st.plotly_chart(
+    render_plotly_chart(
         go.Figure(
             go.Bar(
                 x=["Alimentation", "Perméat", "Concentrat"],
@@ -309,8 +350,7 @@ def render_ro_calculator() -> None:
             title="Bilan des débits",
             yaxis_title="m³/h",
             showlegend=False,
-        ),
-        width="stretch",
+        )
     )
     report_rows = (
         ("Perméat", f"{result.permeate_flow_m3h:.2f}", "m³/h", ""),
@@ -429,7 +469,7 @@ def render_simulation_3d() -> None:
         legend=dict(orientation="h"),
         height=560,
     )
-    st.plotly_chart(figure, width="stretch")
+    render_plotly_chart(figure)
     st.metric("Débit d’alimentation illustratif", f"{feed_flow:.2f} m³/h")
     st.metric("Débit de concentrat illustratif", f"{concentrate_flow:.2f} m³/h")
     st.caption(
@@ -554,7 +594,7 @@ def render_p6_schedule() -> None:
         height=440,
         margin=dict(l=20, r=20, t=50, b=20),
     )
-    st.plotly_chart(gantt, width="stretch")
+    render_plotly_chart(gantt)
     st.download_button(
         f"Télécharger le fichier XER P6 {XER_TARGET_VERSION}",
         data=xer_bytes,

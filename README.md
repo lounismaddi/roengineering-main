@@ -88,6 +88,18 @@ les valeurs de démonstration préremplies; les montants de projet saisis doiven
 déjà être en DZD. Ce taux n’est pas une cotation de marché et doit être confirmé
 avec sa source et sa date pour tout chiffrage réel.
 
+La page **Taux de change** convertit USD/EUR/DZD à partir des observations de
+référence Frankfurter v2 et trace l’historique de la paire sélectionnée. Les
+taux ne sont pas intrajournaliers ; la source, la date d’observation et la
+limite d’usage sont affichées dans l’interface et précisées dans
+[`currency-rates.md`](static/docs/references/currency-rates.md).
+
+La page **Énergie & OpEx** comprend une simulation de facture électrique
+Sonelgaz HTA selon les tarifs 41 à 44 du document fourni. Le barème cité est
+effectif au 1er janvier 2016, hors taxes, et sa validité actuelle doit être
+confirmée avant usage contractuel. La synthèse et le PDF source figurent dans
+[`sonelgaz-hta-tariffs.md`](static/docs/references/sonelgaz-hta-tariffs.md).
+
 ## Configuration du formulaire de contact
 
 Le formulaire ne transmet ni ne stocke de demande tant que

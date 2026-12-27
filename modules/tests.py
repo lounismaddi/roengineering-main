@@ -2,10 +2,20 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
+import plotly.graph_objects as go
+
+from modules.chart_style import ALLURO_CHART_COLORS, apply_alluro_chart_style
 from modules.currency import EUR_TO_DZD_REFERENCE_RATE, convert_eur_to_dzd
 from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
+from modules.frankfurter import convert_amount
 from modules.hydraulics import calculate_pipe_losses
 from modules.pdf_export import ChartSeries, build_pdf_report
+from modules.sonelgaz_tariff import (
+    calculate_sonelgaz_bill,
+    default_period_shares_percent,
+    distribute_energy_by_shares,
+    estimate_reactive_energy_kvarh,
+)
 from modules.water_quality import (
     ION_DATA,
     calculate_ion_balance,
@@ -22,6 +32,113 @@ class CurrencyTests(unittest.TestCase):
         self.assertEqual(convert_eur_to_dzd(Decimal("0.18")), Decimal("27.00"))
         with self.assertRaises(ValueError):
             convert_eur_to_dzd(Decimal("NaN"))
+
+    def test_frankfurter_conversion_uses_a_valid_positive_rate(self):
+        self.assertEqual(
+            convert_amount(Decimal("100"), Decimal("150.07")),
+            Decimal("15007.00"),
+        )
+        with self.assertRaises(ValueError):
+            convert_amount(Decimal("-1"), Decimal("150"))
+        with self.assertRaises(ValueError):
+            convert_amount(Decimal("1"), Decimal("0"))
+
+
+class SonelgazTariffTests(unittest.TestCase):
+    def test_time_of_use_rates_are_converted_from_centimes_to_dzd(self):
+        expected_energy_costs = {
+            "41": (
+                {"Pointe": 1, "Pleines": 1, "Nuit": 1},
+                Decimal("11.6818"),
+            ),
+            "42": (
+                {"Pointe": 1, "Hors pointe": 1},
+                Decimal("10.5266"),
+            ),
+            "43": (
+                {"Nuit": 1, "Jour": 1},
+                Decimal("5.3070"),
+            ),
+            "44": (
+                {"Poste unique": 1},
+                Decimal("3.7562"),
+            ),
+        }
+        for tariff_code, (energy_profile, expected_cost) in expected_energy_costs.items():
+            with self.subTest(tariff_code=tariff_code):
+                bill = calculate_sonelgaz_bill(
+                    tariff_code=tariff_code,
+                    energy_kwh_by_period=energy_profile,
+                    pmd_kw=0,
+                    pma_kw=0,
+                    reactive_energy_kvarh=10,
+                )
+                self.assertEqual(bill.active_energy_cost_dzd, expected_cost)
+
+    def test_single_rate_bill_includes_energy_demand_and_fixed_charges(self):
+        bill = calculate_sonelgaz_bill(
+            tariff_code="44",
+            energy_kwh_by_period={"Poste unique": Decimal("1000")},
+            pmd_kw=100,
+            pma_kw=90,
+            reactive_energy_kvarh=500,
+        )
+
+        self.assertEqual(bill.active_energy_cost_dzd, Decimal("3756.2000"))
+        self.assertEqual(bill.pmd_charge_dzd, Decimal("3870.00"))
+        self.assertEqual(bill.pma_charge_dzd, Decimal("16252.20"))
+        self.assertEqual(bill.fixed_charge_dzd, Decimal("515.65"))
+        self.assertEqual(bill.total_dzd, Decimal("24394.0500"))
+
+    def test_reactive_energy_malus_and_bonus_and_profile_validation(self):
+        penalty = calculate_sonelgaz_bill(
+            tariff_code="44",
+            energy_kwh_by_period={"Poste unique": 1000},
+            pmd_kw=0,
+            pma_kw=0,
+            reactive_energy_kvarh=600,
+        )
+        bonus = calculate_sonelgaz_bill(
+            tariff_code="44",
+            energy_kwh_by_period={"Poste unique": 1000},
+            pmd_kw=0,
+            pma_kw=0,
+            reactive_energy_kvarh=400,
+        )
+        self.assertEqual(penalty.reactive_adjustment_dzd, Decimal("45.5300"))
+        self.assertEqual(bonus.reactive_adjustment_dzd, Decimal("-9.1100"))
+        self.assertEqual(
+            default_period_shares_percent("41"),
+            {"Pointe": 33, "Pleines": 33, "Nuit": 34},
+        )
+        self.assertEqual(
+            sum(distribute_energy_by_shares(100, {"Pointe": 50, "Hors pointe": 50}).values()),
+            Decimal("100"),
+        )
+        self.assertAlmostEqual(
+            float(estimate_reactive_energy_kvarh(100, 1)),
+            0.0,
+        )
+        with self.assertRaises(ValueError):
+            distribute_energy_by_shares(100, {"Pointe": 40, "Hors pointe": 40})
+        with self.assertRaises(ValueError):
+            calculate_sonelgaz_bill(
+                tariff_code="44",
+                energy_kwh_by_period={"Poste unique": 1000},
+                pmd_kw=15001,
+                pma_kw=0,
+            )
+
+
+class ChartStyleTests(unittest.TestCase):
+    def test_alluro_style_sets_brand_palette_without_removing_plot_data(self):
+        figure = go.Figure(go.Scatter(x=[1, 2], y=[2, 3]))
+
+        styled = apply_alluro_chart_style(figure)
+
+        self.assertEqual(list(styled.layout.colorway), list(ALLURO_CHART_COLORS))
+        self.assertEqual(len(styled.data), 1)
+        self.assertEqual(styled.layout.plot_bgcolor, "#FFFFFF")
 
 
 class WaterQualityTests(unittest.TestCase):
