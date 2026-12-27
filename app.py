@@ -1,6 +1,7 @@
 """Alluro Hydraulics Engineering — optional Streamlit engineering workbench."""
 
 from datetime import date
+from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -25,10 +26,13 @@ from streamlit_pages.legacy import (
     render_simulation_3d,
 )
 
+STATIC_IMAGE_DIR = Path(__file__).resolve().parent / "static" / "img"
+ALLURO_WORDMARK_PATH = STATIC_IMAGE_DIR / "logo-alluro.png"
+ALLURO_SYMBOL_PATH = STATIC_IMAGE_DIR / "logo-initial.png"
 
 st.set_page_config(
     page_title="Alluro Hydraulics Engineering",
-    page_icon="💧",
+    page_icon=str(ALLURO_SYMBOL_PATH),
     layout="wide",
 )
 
@@ -167,26 +171,15 @@ st.markdown(
         background: var(--alluro-primary);
         text-align: left;
       }
-      .alluro-sidebar-brand {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
+      .st-key-alluro-sidebar-brand {
         padding: 0.6rem 0 1.1rem;
         border-bottom: 1px solid #304563;
         margin-bottom: 1rem;
       }
-      .alluro-brand-mark {
-        display: grid;
-        width: 2.5rem;
-        height: 2.5rem;
-        place-items: center;
-        border: 1px solid #56C5E2;
-        border-radius: 8px;
-        color: #FFFFFF;
-        background: #045DCA;
-        font-size: 0.8rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
+      .st-key-alluro-sidebar-brand [data-testid="stImage"] {
+        padding: 0.2rem;
+        border-radius: 6px;
+        background: #FFFFFF;
       }
       .alluro-brand-name {
         color: #FFFFFF;
@@ -209,22 +202,24 @@ st.markdown(
         font-weight: 750;
         letter-spacing: 0.12em;
       }
-      .alluro-appbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.45rem 0 1rem;
+      .st-key-alluro-app-header {
+        padding: 0.45rem 1rem;
         border-bottom: 1px solid var(--alluro-border);
         margin-bottom: 1.8rem;
+        background: #FFFFFF;
+      }
+      .st-key-alluro-app-header [data-testid="stImage"] img {
+        width: auto !important;
+        max-width: 100%;
+        max-height: 72px;
+        object-fit: contain;
+      }
+      .alluro-appbar-context {
         color: var(--alluro-muted);
         font-size: 0.76rem;
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-      }
-      .alluro-appbar-context {
-        color: var(--alluro-primary);
         text-align: right;
       }
       .alluro-side-footer {
@@ -393,11 +388,12 @@ st.markdown(
         [data-testid="stMainBlockContainer"] {
           padding: 0.75rem 1rem 2rem;
         }
-        .alluro-appbar {
-          align-items: flex-start;
-          flex-direction: column;
-          gap: 0.35rem;
+        .st-key-alluro-app-header {
+          padding: 0.45rem 0.75rem;
           margin-bottom: 1.25rem;
+        }
+        .st-key-alluro-app-header [data-testid="stImage"] img {
+          max-height: 56px;
         }
         .alluro-appbar-context { text-align: left; }
         [data-testid="stMetric"] { min-height: 5.5rem; }
@@ -1433,13 +1429,16 @@ def render_hydraulics() -> None:
 page = st.session_state.get("module_navigation", "Accueil")
 if page not in PAGE_NAMES:
     page = "Accueil"
-st.sidebar.markdown(
-    '<div class="alluro-sidebar-brand">'
-    '<span class="alluro-brand-mark">AH</span>'
-    '<span class="alluro-brand-name">ALLURO'
-    '<span class="alluro-brand-subtitle">HYDRAULICS ENGINEERING</span></span></div>',
-    unsafe_allow_html=True,
-)
+with st.sidebar.container(key="alluro-sidebar-brand"):
+    mark_column, name_column = st.columns([1, 4], vertical_alignment="center")
+    with mark_column:
+        st.image(str(ALLURO_SYMBOL_PATH), width=42, alt="Symbole Alluro")
+    with name_column:
+        st.markdown(
+            '<div class="alluro-brand-name">ALLURO'
+            '<span class="alluro-brand-subtitle">HYDRAULICS ENGINEERING</span></div>',
+            unsafe_allow_html=True,
+        )
 for group, page_group in NAV_GROUPS:
     st.sidebar.markdown(
         f'<div class="alluro-nav-group">{group}</div>',
@@ -1464,11 +1463,23 @@ st.sidebar.markdown(
 page_group_label = next(
     group for group, page_group in NAV_GROUPS if page in page_group
 )
-st.markdown(
-    '<div class="alluro-appbar"><span>ALLURO · ENGINEERING PLATFORM</span>'
-    f'<span class="alluro-appbar-context">{page_group_label} / {page}</span></div>',
-    unsafe_allow_html=True,
-)
+with st.container(
+    key="alluro-app-header",
+    horizontal=True,
+    horizontal_alignment="distribute",
+    vertical_alignment="center",
+    wrap=True,
+):
+    st.image(
+        str(ALLURO_WORDMARK_PATH),
+        width=194,
+        link="/",
+        alt="Alluro Hydraulics Engineering",
+    )
+    st.markdown(
+        f'<div class="alluro-appbar-context">{page_group_label} / {page}</div>',
+        unsafe_allow_html=True,
+    )
 if page == "Accueil":
     render_home(PAGE_NAMES)
 elif page == "Osmose inverse":
