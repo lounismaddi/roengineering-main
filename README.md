@@ -41,6 +41,31 @@ Ouvrez ensuite <http://127.0.0.1:8000/>.
 Ne publiez jamais `.env`. GitHub Pages ne peut pas exécuter Django; une
 publication en ligne de l’application nécessitera un hébergeur Python.
 
+## Poste de travail Streamlit complémentaire
+
+Le dépôt comprend aussi une application Streamlit autonome, en complément du
+site Django. Elle regroupe le bilan ionique et les indices LSI/RSI, le
+prétraitement et Jar Test, le bilan énergétique avec/sans ERD, le registre des
+risques/HSE, le suivi approvisionnements FAT/SAT, la simulation EVM et le
+calculateur hydraulique DN/PN. Les calculs déterministes sont isolés dans
+`modules/`; `app.py` gère l’interface et `modules/pdf_export.py` génère les
+rapports PDF. Les rapports Django existants restent séparés.
+
+Lancez-la depuis la racine du dépôt après installation des dépendances :
+
+```bash
+streamlit run app.py
+```
+
+La navigation des modules est dans la barre latérale. Les valeurs affichées au
+premier lancement sont des exemples de démonstration modifiables. Les entrées
+restent dans la session du navigateur et ne sont pas archivées par cette
+application. Les calculs de qualité d’eau, d’énergie, pertes de charge, risques
+et échéancier sont des présélections : confirmer les seuils applicables, la
+chimie, les données constructeur et les critères du projet avant toute décision.
+Cette interface complémentaire n’est pas reliée au menu Django et ne fournit
+pas d’authentification ou de stockage multi-utilisateur.
+
 ## Configuration du formulaire de contact
 
 Le formulaire ne transmet ni ne stocke de demande tant que

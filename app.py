@@ -1,0 +1,1127 @@
+"""Alluro Hydraulics Engineering — optional Streamlit engineering workbench."""
+
+from datetime import date
+
+import plotly.graph_objects as go
+import streamlit as st
+
+from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
+from modules.hydraulics import calculate_pipe_losses
+from modules.pdf_export import ChartSeries, STATUS_COLORS, build_pdf_report
+from modules.water_quality import (
+    ION_DATA,
+    calculate_ion_balance,
+    calculate_pretreatment,
+    calculate_scaling_indices,
+    compare_energy_scenarios,
+)
+
+
+st.set_page_config(
+    page_title="Alluro Hydraulics Engineering",
+    page_icon="💧",
+    layout="wide",
+)
+
+STATUS_LABELS = {
+    "green": "Vert · conforme / normal",
+    "orange": "Orange · vigilance / limite",
+    "red": "Rouge · risque / dépassement",
+}
+
+st.markdown(
+    """
+    <style>
+      :root {
+        --alluro-ink: #143746;
+        --alluro-muted: #53646b;
+        --alluro-border: #d8e1e3;
+        --alluro-green: #16A34A;
+        --alluro-orange: #F59E0B;
+        --alluro-red: #DC2626;
+      }
+      .block-container { padding-top: 2rem; padding-bottom: 3rem; }
+      .alluro-note {
+        border-left: 4px solid var(--alluro-ink);
+        background: #f2f6f7;
+        padding: 0.8rem 1rem;
+        color: var(--alluro-ink);
+        margin: 0.5rem 0 1rem;
+      }
+      .alluro-status {
+        display: inline-block;
+        padding: 0.35rem 0.65rem;
+        border-radius: 0.25rem;
+        font-weight: 650;
+        color: var(--alluro-ink);
+        border: 1px solid var(--alluro-border);
+        border-inline-start-width: 5px;
+      }
+      .alluro-status.green { border-inline-start-color: var(--alluro-green); }
+      .alluro-status.orange { border-inline-start-color: var(--alluro-orange); }
+      .alluro-status.red { border-inline-start-color: var(--alluro-red); }
+      @media (max-width: 700px) {
+        .block-container { padding: 1rem; }
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def show_status(status: str, label: str | None = None) -> None:
+    text = label or STATUS_LABELS[status]
+    st.markdown(
+        f'<span class="alluro-status {status}">{text}</span>',
+        unsafe_allow_html=True,
+    )
+
+
+def show_demo_notice() -> None:
+    st.markdown(
+        '<div class="alluro-note"><strong>Démonstration indicative.</strong> '
+        "Les valeurs initiales sont des exemples modifiables ; elles ne "
+        "constituent ni des données de site ni une base de conception.</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def show_input_error(message: str) -> None:
+    st.markdown(
+        f'<div class="alluro-status red">Entrée à corriger : {message}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def editor_records(edited: object) -> list[dict[str, object]]:
+    if isinstance(edited, list) and all(isinstance(row, dict) for row in edited):
+        return [dict(row) for row in edited]
+    to_dict = getattr(edited, "to_dict", None)
+    if callable(to_dict):
+        records = to_dict("records")
+        if isinstance(records, list) and all(
+            isinstance(row, dict) for row in records
+        ):
+            return [dict(row) for row in records]
+    raise TypeError("Le tableau éditable a retourné un format non reconnu.")
+
+
+def render_report(
+    *,
+    key: str,
+    title: str,
+    rows: tuple[tuple[str, str, str, str], ...],
+    notes: tuple[str, ...],
+    chart_series: tuple[ChartSeries, ...] = (),
+) -> None:
+    pdf = build_pdf_report(
+        title=title,
+        rows=rows,
+        notes=notes,
+        chart_series=chart_series,
+    )
+    st.download_button(
+        "Télécharger le rapport PDF",
+        data=pdf,
+        file_name=f"alluro-{key}.pdf",
+        mime="application/pdf",
+        key=f"download-{key}",
+    )
+
+
+def render_water_quality() -> None:
+    st.header("Qualité de l’eau · bilan ionique & indices")
+    show_demo_notice()
+
+    default_ions = {
+        "calcium": 60.0,
+        "magnesium": 24.3,
+        "sodium": 229.9,
+        "potassium": 3.9,
+        "barium": 0.0,
+        "strontium": 0.0,
+        "chloride": 354.5,
+        "sulfate": 96.1,
+        "bicarbonate": 189.0,
+        "carbonate": 0.0,
+        "nitrate": 0.0,
+        "fluoride": 0.0,
+    }
+    left, right = st.columns(2)
+    ions = {}
+    cation_fields = [key for key, (_label, _mass, charge) in ION_DATA.items() if charge > 0]
+    anion_fields = [key for key, (_label, _mass, charge) in ION_DATA.items() if charge < 0]
+    with left:
+        st.subheader("Cations · mg/L")
+        for key in cation_fields:
+            ions[key] = st.number_input(
+                f"{ION_DATA[key][0]} · mg/L",
+                min_value=0.0,
+                value=default_ions[key],
+                step=1.0,
+                key=f"water-{key}",
+            )
+    with right:
+        st.subheader("Anions · mg/L")
+        for key in anion_fields:
+            ions[key] = st.number_input(
+                f"{ION_DATA[key][0]} · mg/L",
+                min_value=0.0,
+                value=default_ions[key],
+                step=1.0,
+                key=f"water-{key}",
+            )
+
+    try:
+        balance = calculate_ion_balance(ions)
+        first, second, third = st.columns(3)
+        first.metric("Somme cations", f"{balance.cations_meq_l:.3f} meq/L")
+        second.metric("Somme anions", f"{balance.anions_meq_l:.3f} meq/L")
+        third.metric("Écart d’électroneutralité", f"{balance.error_percent:.2f} %")
+        show_status(
+            balance.status,
+            "Équilibre dans la tolérance indicative"
+            if balance.status == "green"
+            else "Alerte · écart supérieur à 5 %"
+            if balance.status == "orange"
+            else "Écart supérieur à 10 % · analyse à vérifier",
+        )
+        st.caption(
+            "meq/L = (mg/L × |charge|) / masse molaire (g/mol). "
+            "Vigilance au-delà de 5 % ; seuil d’alerte renforcé à 10 %."
+        )
+        st.dataframe(
+            [
+                {
+                    "Ion": ION_DATA[key][0],
+                    "Concentration · mg/L": ions[key],
+                    "Concentration · meq/L": balance.species_meq_l[key],
+                }
+                for key in ION_DATA
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+        ion_chart = go.Figure(
+            go.Bar(
+                x=["Cations", "Anions"],
+                y=[balance.cations_meq_l, balance.anions_meq_l],
+                marker_color=["#143746", STATUS_COLORS[balance.status]],
+            )
+        )
+        ion_chart.update_layout(
+            title="Balance des charges · meq/L",
+            yaxis_title="meq/L",
+            showlegend=False,
+            margin=dict(l=20, r=20, t=50, b=20),
+        )
+        st.plotly_chart(ion_chart, width="stretch")
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        balance = None
+
+    st.divider()
+    st.subheader("Indices de Langelier (LSI) et Ryznar (RSI)")
+    chem_left, chem_right = st.columns(2)
+    with chem_left:
+        ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=7.4, step=0.1)
+        temperature_c = st.number_input(
+            "Température · °C", min_value=-10.0, max_value=100.0, value=25.0, step=1.0
+        )
+        tds_mg_l = st.number_input(
+            "TDS · mg/L", min_value=0.1, value=1000.0, step=50.0
+        )
+    with chem_right:
+        calcium_hardness = st.number_input(
+            "Dureté calcique · mg/L en CaCO₃",
+            min_value=0.1,
+            value=150.0,
+            step=5.0,
+        )
+        alkalinity = st.number_input(
+            "Alcalinité · mg/L en CaCO₃",
+            min_value=0.1,
+            value=155.0,
+            step=5.0,
+        )
+    try:
+        indices = calculate_scaling_indices(
+            ph=ph,
+            temperature_c=temperature_c,
+            tds_mg_l=tds_mg_l,
+            calcium_hardness_mg_l_as_caco3=calcium_hardness,
+            alkalinity_mg_l_as_caco3=alkalinity,
+        )
+        lsi_col, rsi_col = st.columns(2)
+        with lsi_col:
+            st.metric("pH de saturation · pHs", f"{indices.saturation_ph:.2f}")
+            st.metric("LSI = pH − pHs", f"{indices.lsi:+.2f}")
+            show_status(indices.lsi_status, indices.lsi_diagnosis)
+        with rsi_col:
+            st.metric("RSI = 2 × pHs − pH", f"{indices.rsi:.2f}")
+            show_status(indices.rsi_status, indices.rsi_diagnosis)
+        st.caption(
+            "Criblage empirique uniquement : la spéciation, les activités ioniques "
+            "et les conditions de concentration dans les étages RO ne sont pas modélisées."
+        )
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        indices = None
+
+    if balance is not None and indices is not None:
+        render_report(
+            key="qualite-eau",
+            title="Qualité de l’eau · bilan ionique et indices",
+            rows=(
+                ("Cations", f"{balance.cations_meq_l:.3f}", "meq/L", ""),
+                ("Anions", f"{balance.anions_meq_l:.3f}", "meq/L", ""),
+                ("Écart ionique", f"{balance.error_percent:.2f}", "%", balance.status),
+                ("pH de saturation", f"{indices.saturation_ph:.2f}", "-", ""),
+                ("Indice LSI", f"{indices.lsi:+.2f}", "-", indices.lsi_status),
+                ("Indice RSI", f"{indices.rsi:.2f}", "-", indices.rsi_status),
+            ),
+            notes=(
+                "Écart ionique calculé sur l’analyse saisie ; une alerte s’affiche au-delà de 5 %.",
+                "LSI/RSI sont des indices de criblage. Confirmer la chimie, la température et la méthode avec le concepteur.",
+                "Valeurs par défaut illustratives, à remplacer par une analyse de laboratoire validée.",
+            ),
+            chart_series=(
+                ChartSeries(
+                    "Charges · meq/L",
+                    (balance.cations_meq_l, balance.anions_meq_l),
+                    STATUS_COLORS[balance.status],
+                ),
+            ),
+        )
+
+
+def render_pretreatment() -> None:
+    st.header("Prétraitement · Jar Test & floculation")
+    show_demo_notice()
+    col1, col2 = st.columns(2)
+    with col1:
+        flow = st.number_input("Débit d’eau brute · m³/h", min_value=0.1, value=50.0, step=5.0)
+        tank_volume = st.number_input("Volume utile du bassin · m³", min_value=0.1, value=12.0)
+        power = st.number_input("Puissance dissipée · W", min_value=0.0, value=180.0, step=10.0)
+        viscosity = st.number_input(
+            "Viscosité dynamique · Pa·s",
+            min_value=0.000001,
+            value=0.001002,
+            format="%.6f",
+        )
+    with col2:
+        st.markdown("**Doses à évaluer · mg/L**")
+        doses = {
+            "Coagulant": st.number_input("Coagulant · mg/L", min_value=0.0, value=25.0),
+            "Floculant": st.number_input("Floculant · mg/L", min_value=0.0, value=0.5),
+            "Antitartre": st.number_input("Antitartre · mg/L", min_value=0.0, value=3.0),
+            "Bisulfite de sodium": st.number_input(
+                "Bisulfite de sodium · mg/L", min_value=0.0, value=5.0
+            ),
+        }
+    st.markdown("**Résultat mesuré du Jar Test (facultatif)**")
+    turbidity_left, turbidity_right = st.columns(2)
+    with turbidity_left:
+        raw_turbidity = st.number_input(
+            "Turbidité eau brute · NTU", min_value=0.0, value=12.0
+        )
+    with turbidity_right:
+        treated_turbidity = st.number_input(
+            "Turbidité après essai · NTU", min_value=0.0, value=1.2
+        )
+
+    try:
+        result = calculate_pretreatment(
+            flow_m3_h=flow,
+            doses_mg_l=doses,
+            tank_volume_m3=tank_volume,
+            power_w=power,
+            dynamic_viscosity_pa_s=viscosity,
+            raw_turbidity_ntu=raw_turbidity,
+            treated_turbidity_ntu=treated_turbidity,
+        )
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        return
+
+    one, two, three = st.columns(3)
+    one.metric("Temps de séjour", f"{result.contact_time_min:.1f} min")
+    two.metric("Gradient G", f"{result.velocity_gradient_s:.1f} s⁻¹")
+    three.metric(
+        "Abattement de turbidité mesuré",
+        f"{result.turbidity_removal_percent:.1f} %",
+    )
+    st.caption("L’abattement affiché provient des turbidités saisies, pas d’une prédiction.")
+    dose_names = list(result.reagent_doses_kg_h)
+    st.plotly_chart(
+        go.Figure(
+            go.Bar(
+                x=dose_names,
+                y=[result.reagent_doses_kg_h[name] for name in dose_names],
+                marker_color="#143746",
+            )
+        ).update_layout(
+            title="Consommation calculée des réactifs",
+            xaxis_title="Réactif",
+            yaxis_title="kg/h",
+            margin=dict(l=20, r=20, t=50, b=20),
+        ),
+        width="stretch",
+    )
+    jar_chart = go.Figure(
+        go.Bar(
+            x=["Eau brute", "Après Jar Test"],
+            y=[raw_turbidity, treated_turbidity],
+            marker_color=["#53646B", STATUS_COLORS["green"]],
+        )
+    )
+    jar_chart.update_layout(
+        title="Performance mesurée · turbidité",
+        yaxis_title="NTU",
+        showlegend=False,
+    )
+    st.plotly_chart(jar_chart, width="stretch")
+    render_report(
+        key="pretreatment",
+        title="Prétraitement · Jar Test et floculation",
+        rows=tuple(
+            (f"Dose {name}", f"{dose:.3f}", "kg/h", "")
+            for name, dose in result.reagent_doses_kg_h.items()
+        )
+        + (
+            ("Temps de séjour", f"{result.contact_time_min:.2f}", "min", ""),
+            ("Gradient de vitesse G", f"{result.velocity_gradient_s:.2f}", "s⁻¹", ""),
+            (
+                "Abattement mesuré",
+                f"{result.turbidity_removal_percent:.1f}",
+                "%",
+                "",
+            ),
+        ),
+        notes=(
+            "Dose massique = dose (mg/L) × débit (m³/h) / 1 000.",
+            "G = √(P / (μ × V)) en unités SI (P en W, μ en Pa·s, V en m³) ; vérifier le critère adapté au bassin et au procédé.",
+            "Les doses et essais initiaux sont illustratifs. Optimiser par essais de laboratoire et exigences constructeur.",
+        ),
+        chart_series=(
+            ChartSeries(
+                "Turbidité · NTU",
+                (raw_turbidity, treated_turbidity),
+                STATUS_COLORS["green"],
+            ),
+        ),
+    )
+
+
+def render_energy() -> None:
+    st.header("Bilan énergétique & OpEx")
+    show_demo_notice()
+    left, right = st.columns(2)
+    with left:
+        permeate_flow = st.number_input(
+            "Débit de perméat · m³/h", min_value=0.1, value=50.0, step=5.0
+        )
+        recovery_percent = st.number_input(
+            "Taux de récupération · %", min_value=1.0, max_value=99.0, value=45.0
+        )
+        pressure = st.number_input(
+            "Pression de pompe HP · barg", min_value=0.1, value=60.0, step=1.0
+        )
+        booster_pressure = st.number_input(
+            "Surpression booster · bar", min_value=0.0, value=0.0, step=0.5
+        )
+    with right:
+        pump_eff = st.number_input(
+            "Rendement pompe · %", min_value=1.0, max_value=100.0, value=82.0
+        )
+        motor_eff = st.number_input(
+            "Rendement moteur · %", min_value=1.0, max_value=100.0, value=95.0
+        )
+        vfd_eff = st.number_input(
+            "Rendement VFD · %", min_value=1.0, max_value=100.0, value=97.0
+        )
+        erd_eff = st.number_input(
+            "Rendement hydraulique ERD / PX · %",
+            min_value=0.0,
+            max_value=100.0,
+            value=95.0,
+        )
+        tariff = st.number_input("Tarif électrique · €/kWh", min_value=0.0, value=0.18, step=0.01)
+
+    try:
+        comparison = compare_energy_scenarios(
+            permeate_flow_m3_h=permeate_flow,
+            recovery_fraction=recovery_percent / 100,
+            pump_pressure_bar=pressure,
+            pump_efficiency=pump_eff / 100,
+            motor_efficiency=motor_eff / 100,
+            vfd_efficiency=vfd_eff / 100,
+            electricity_cost_per_kwh=tariff,
+            erd_efficiency=erd_eff / 100,
+            booster_pressure_bar=booster_pressure,
+        )
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        return
+
+    left, right = st.columns(2)
+    for column, scenario in (
+        (left, comparison.without_erd),
+        (right, comparison.with_erd),
+    ):
+        with column:
+            st.subheader(scenario.name)
+            st.metric("Énergie spécifique · kWh/m³", f"{scenario.specific_energy_kwh_m3:.3f}")
+            st.metric("Coût énergétique · €/m³", f"{scenario.energy_cost_per_m3:.4f}")
+    show_status(
+        "green" if comparison.energy_saving_percent > 0 else "orange",
+        f"Gain énergétique calculé avec ERD : {comparison.energy_saving_percent:.1f} %",
+    )
+    energy_chart = go.Figure(
+        data=[
+            go.Bar(
+                x=["Sans ERD", "Avec ERD / PX"],
+                y=[
+                    comparison.without_erd.specific_energy_kwh_m3,
+                    comparison.with_erd.specific_energy_kwh_m3,
+                ],
+                marker_color=["#53646B", STATUS_COLORS["green"]],
+            )
+        ]
+    )
+    energy_chart.update_layout(
+        title="Énergie spécifique comparée",
+        yaxis_title="kWh/m³ de perméat",
+        showlegend=False,
+    )
+    st.plotly_chart(energy_chart, width="stretch")
+    render_report(
+        key="energie",
+        title="Bilan énergétique · comparaison ERD",
+        rows=(
+            (
+                "SEC sans ERD",
+                f"{comparison.without_erd.specific_energy_kwh_m3:.3f}",
+                "kWh/m³",
+                "",
+            ),
+            (
+                "Coût sans ERD",
+                f"{comparison.without_erd.energy_cost_per_m3:.4f}",
+                "€/m³",
+                "",
+            ),
+            (
+                "SEC avec ERD / PX",
+                f"{comparison.with_erd.specific_energy_kwh_m3:.3f}",
+                "kWh/m³",
+                "",
+            ),
+            (
+                "Coût avec ERD",
+                f"{comparison.with_erd.energy_cost_per_m3:.4f}",
+                "€/m³",
+                "",
+            ),
+            ("Gain énergétique estimé", f"{comparison.energy_saving_percent:.1f}", "%", "green"),
+        ),
+        notes=(
+            "Le modèle compare la pression hydraulique fournie et la récupération sur le débit de concentrat, puis applique les rendements pompe, moteur et variateur.",
+            "Le calcul ne couvre que la pompe HP et un ERD hydraulique idéalement modélisé. Il ne remplace ni une courbe constructeur ni un bilan énergétique complet.",
+            "Pression de pompe, rendements et tarif sont des valeurs de démonstration modifiables.",
+        ),
+        chart_series=(
+            ChartSeries(
+                "SEC · kWh/m³",
+                (
+                    comparison.without_erd.specific_energy_kwh_m3,
+                    comparison.with_erd.specific_energy_kwh_m3,
+                ),
+                STATUS_COLORS["green"],
+            ),
+        ),
+    )
+
+
+def render_risks() -> None:
+    st.header("Matrice des risques & registre HSE")
+    show_demo_notice()
+    defaults = [
+        {
+            "Risque": "Retard livraison pompe HP",
+            "Probabilité (1-5)": 4,
+            "Impact (1-5)": 4,
+            "Mitigation": "Suivi hebdomadaire fournisseur, pièces de rechange",
+        },
+        {
+            "Risque": "SDI15 eau brute hors cible",
+            "Probabilité (1-5)": 3,
+            "Impact (1-5)": 4,
+            "Mitigation": "Campagne d’analyses et essais de prétraitement",
+        },
+        {
+            "Risque": "Exposition aux produits chimiques",
+            "Probabilité (1-5)": 2,
+            "Impact (1-5)": 5,
+            "Mitigation": "EPI, FDS et inspection des rétentions",
+        },
+        {
+            "Risque": "Dérive du budget énergie",
+            "Probabilité (1-5)": 3,
+            "Impact (1-5)": 3,
+            "Mitigation": "Mesure de la consommation et analyse mensuelle",
+        },
+    ]
+    edited = st.data_editor(
+        defaults,
+        num_rows="dynamic",
+        width="stretch",
+        column_config={
+            "Risque": st.column_config.TextColumn("Risque", required=True),
+            "Probabilité (1-5)": st.column_config.NumberColumn(
+                "Probabilité (1-5)", min_value=1, max_value=5, step=1, required=True
+            ),
+            "Impact (1-5)": st.column_config.NumberColumn(
+                "Impact (1-5)", min_value=1, max_value=5, step=1, required=True
+            ),
+            "Mitigation": st.column_config.TextColumn("Plan de mitigation"),
+        },
+        key="risk-register",
+    )
+    try:
+        risk_rows = editor_records(edited)
+        assessments = [
+            calculate_risk_score(
+                row["Probabilité (1-5)"],
+                row["Impact (1-5)"],
+            )
+            for row in risk_rows
+        ]
+    except (KeyError, TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        return
+
+    if assessments:
+        heat = go.Figure(
+            data=go.Heatmap(
+                z=[[probability * impact for impact in range(1, 6)] for probability in range(1, 6)],
+                x=[1, 2, 3, 4, 5],
+                y=[1, 2, 3, 4, 5],
+                zmin=1,
+                zmax=25,
+                colorscale=[
+                    [0.0, STATUS_COLORS["green"]],
+                    [3 / 24, STATUS_COLORS["green"]],
+                    [4 / 24, STATUS_COLORS["orange"]],
+                    [11 / 24, STATUS_COLORS["orange"]],
+                    [12 / 24, STATUS_COLORS["red"]],
+                    [1.0, STATUS_COLORS["red"]],
+                ],
+                colorbar=dict(title="P × I"),
+                hovertemplate="Probabilité %{y}<br>Impact %{x}<br>Score %{z}<extra></extra>",
+            )
+        )
+        for index, (row, assessment) in enumerate(zip(risk_rows, assessments)):
+            heat.add_trace(
+                go.Scatter(
+                    x=[assessment.impact],
+                    y=[assessment.probability],
+                    mode="markers+text",
+                    text=[str(index + 1)],
+                    textposition="middle center",
+                    marker=dict(size=26, color="white", line=dict(color="#143746", width=2)),
+                    name=str(row["Risque"]),
+                    hovertemplate=(
+                        f"{row['Risque']}<br>P×I = {assessment.score}"
+                        "<extra></extra>"
+                    ),
+                    showlegend=False,
+                )
+            )
+        heat.update_layout(
+            title="Matrice P × I · score de 1 à 25",
+            xaxis_title="Impact",
+            yaxis_title="Probabilité",
+            yaxis=dict(autorange="reversed", dtick=1),
+            xaxis=dict(dtick=1),
+        )
+        st.plotly_chart(heat, width="stretch")
+
+    st.markdown("**Indicateurs HSE & qualité eau brute**")
+    one, two, three = st.columns(3)
+    with one:
+        hours = st.number_input(
+            "Heures sans accident avec arrêt · h", min_value=0, value=1200, step=100
+        )
+        st.metric("Heures sans accident", f"{hours:,} h".replace(",", " "))
+    with two:
+        near_misses = st.number_input(
+            "Presqu’accidents déclarés · nombre", min_value=0, value=2, step=1
+        )
+        st.metric("Presqu’accidents déclarés", f"{near_misses}")
+    with three:
+        sdi = st.number_input("SDI₁₅ eau brute", min_value=0.0, value=2.5, step=0.1)
+        sdi_status = assess_sdi15(sdi)
+        st.metric("SDI₁₅", f"{sdi:.1f}")
+        show_status(sdi_status.status, sdi_status.description)
+    st.caption(
+        "Bandes de risques illustratives : 1–4 vert, 5–12 orange, 13–25 rouge. "
+        "Adapter l’échelle au registre et aux critères HSE du projet. Seuil SDI₁₅ indicatif."
+    )
+    report_rows = tuple(
+        (
+            str(row["Risque"]),
+            f"{assessment.score} (P{assessment.probability} × I{assessment.impact})",
+            "score",
+            assessment.status,
+        )
+        for row, assessment in zip(risk_rows, assessments)
+    ) + (
+        ("Heures sans accident", f"{hours}", "h", ""),
+        ("Presqu’accidents", f"{near_misses}", "nombre", ""),
+        ("SDI₁₅ eau brute", f"{sdi:.1f}", "-", sdi_status.status),
+    )
+    chart = ChartSeries(
+        "Scores P×I",
+        (
+            tuple(float(item.score) for item in assessments)
+            if len(assessments) > 1
+            else (float(assessments[0].score), float(assessments[0].score))
+            if assessments
+            else (0.0, 1.0)
+        ),
+        STATUS_COLORS["orange"],
+    )
+    render_report(
+        key="risques-hse",
+        title="Registre des risques & KPI HSE",
+        rows=report_rows,
+        notes=(
+            "Score de criblage = probabilité × impact ; niveaux affichés comme bandes indicatives.",
+            "Heures sans accident et presqu’accidents sont des données saisies, non vérifiées par l’application.",
+            "Le seuil SDI₁₅ doit être confirmé selon la source, le prétraitement et les exigences membranes.",
+        ),
+        chart_series=(chart,),
+    )
+
+
+def render_procurement() -> None:
+    st.header("Approvisionnements · FAT / SAT")
+    show_demo_notice()
+    defaults = [
+        {
+            "Équipement": "Membranes RO",
+            "Commande": "En attente",
+            "Livraison": "En attente",
+            "FAT": "N/A",
+            "SAT": "En attente",
+            "Responsable / note": "Fiche technique à approuver",
+        },
+        {
+            "Équipement": "Pompe haute pression",
+            "Commande": "En attente",
+            "Livraison": "En attente",
+            "FAT": "À planifier",
+            "SAT": "En attente",
+            "Responsable / note": "Courbe et NPSH à confirmer",
+        },
+        {
+            "Équipement": "Tubes sous pression",
+            "Commande": "En attente",
+            "Livraison": "En attente",
+            "FAT": "À planifier",
+            "SAT": "En attente",
+            "Responsable / note": "Pression de calcul à vérifier",
+        },
+        {
+            "Équipement": "Variateurs de fréquence",
+            "Commande": "En attente",
+            "Livraison": "En attente",
+            "FAT": "À planifier",
+            "SAT": "En attente",
+            "Responsable / note": "Essais E/S et protections",
+        },
+    ]
+    statuses = ["En attente", "En cours", "Terminé", "Bloqué", "À planifier", "N/A"]
+    edited = st.data_editor(
+        defaults,
+        num_rows="dynamic",
+        width="stretch",
+        column_config={
+            name: st.column_config.SelectboxColumn(name, options=statuses)
+            for name in ("Commande", "Livraison", "FAT", "SAT")
+        },
+        key="procurement-tracker",
+    )
+    try:
+        records = editor_records(edited)
+    except TypeError as exc:
+        show_input_error(str(exc))
+        return
+    stage_names = ("Commande", "Livraison", "FAT", "SAT")
+    complete = [
+        sum(record.get(stage) == "Terminé" for record in records)
+        for stage in stage_names
+    ]
+    st.plotly_chart(
+        go.Figure(
+            go.Bar(
+                x=stage_names,
+                y=complete,
+                marker_color="#143746",
+            )
+        ).update_layout(
+            title="Équipements dont le jalon est terminé",
+            yaxis_title="Nombre d’équipements",
+            margin=dict(l=20, r=20, t=50, b=20),
+        ),
+        width="stretch",
+    )
+    report_rows = tuple(
+        (
+            f"{record.get('Équipement', 'Équipement')} · {stage}",
+            str(record.get(stage, "En attente")),
+            "état",
+            "green"
+            if record.get(stage) == "Terminé"
+            else "red"
+            if record.get(stage) == "Bloqué"
+            else "orange",
+        )
+        for record in records
+        for stage in stage_names
+    )
+    render_report(
+        key="approvisionnements",
+        title="Suivi des approvisionnements et essais FAT/SAT",
+        rows=report_rows or (("Aucun équipement", "—", "—", ""),),
+        notes=(
+            "Registre de suivi local au navigateur ; aucune donnée n’est persistée dans une base par cette application.",
+            "Définir les critères d’acceptation FAT/SAT, responsables, dates requises et preuves contractuelles par équipement.",
+        ),
+        chart_series=(
+            ChartSeries(
+                "Jalons terminés",
+                tuple(float(value) for value in complete) if complete else (0.0, 0.0),
+            ),
+        ),
+    )
+
+
+def render_evm() -> None:
+    st.header("Simulateur EVM · What-if")
+    show_demo_notice()
+    top_left, top_right = st.columns(2)
+    with top_left:
+        unit = st.selectbox("Unité monétaire commune", ["EUR", "USD", "MAD"])
+        pv = st.number_input("PV · Planned Value", min_value=1.0, value=500000.0, step=10000.0)
+        ev = st.number_input("EV · Earned Value", min_value=0.0, value=450000.0, step=10000.0)
+        ac = st.number_input("AC · Actual Cost", min_value=1.0, value=520000.0, step=10000.0)
+        bac = st.number_input("BAC · Budget at Completion", min_value=1.0, value=1000000.0, step=10000.0)
+    with top_right:
+        start = st.date_input("Date de début de référence", value=date.today())
+        duration = st.number_input(
+            "Durée de référence · jours calendaires",
+            min_value=1,
+            max_value=3650,
+            value=365,
+            step=7,
+        )
+        delay = st.slider("Retard approvisionnement simulé · jours", 0, 120, 14)
+        overrun = st.slider(
+            f"Surcoût simulé · {unit}",
+            min_value=0,
+            max_value=500000,
+            value=50000,
+            step=5000,
+        )
+    try:
+        scenario = simulate_evm(
+            planned_value=pv,
+            earned_value=ev,
+            actual_cost=ac,
+            budget_at_completion=bac,
+            delay_days=delay,
+            overrun_cost=float(overrun),
+            project_start=start,
+            baseline_duration_days=int(duration),
+        )
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        return
+
+    spi_status = "green" if scenario.spi >= 1 else "orange" if scenario.spi >= 0.9 else "red"
+    cpi_status = "green" if scenario.cpi >= 1 else "orange" if scenario.cpi >= 0.9 else "red"
+    first, second, third, fourth = st.columns(4)
+    with first:
+        st.metric("SPI simulé", f"{scenario.spi:.3f}")
+        show_status(spi_status)
+    with second:
+        st.metric("CPI simulé", f"{scenario.cpi:.3f}")
+        show_status(cpi_status)
+    with third:
+        st.metric(
+            "EAC · Estimate at Completion",
+            f"{scenario.eac:,.0f} {unit}".replace(",", " ")
+            if scenario.eac is not None
+            else "Non calculable (EV = 0)",
+        )
+        show_status(cpi_status)
+    with fourth:
+        st.metric(
+            "Fin projetée",
+            scenario.projected_finish.strftime("%d/%m/%Y")
+            if scenario.projected_finish
+            else "Non calculable (SPI = 0)",
+        )
+        show_status(spi_status)
+    st.caption(
+        "Hypothèses : PV augmente au rythme BAC/durée pendant le retard, l’EV est "
+        "figée pendant ce retard, puis le reste à faire suit le SPI simulé. "
+        "Courbes de projection simplifiées, distinctes d’un planning P6 calculé."
+    )
+    dates = [point.day for point in scenario.points]
+    figure = go.Figure()
+    for name, values, color in (
+        ("PV · référence", [point.planned_value for point in scenario.points], "#143746"),
+        ("EV · acquis", [point.earned_value for point in scenario.points], STATUS_COLORS["green"]),
+        ("AC · coûts / EAC projeté", [point.actual_cost for point in scenario.points], STATUS_COLORS["orange"]),
+    ):
+        figure.add_trace(go.Scatter(x=dates, y=values, mode="lines", name=name, line=dict(color=color)))
+    figure.update_layout(
+        title=f"Courbes EVM · scénario retard {delay} j / surcoût {overrun:,} {unit}".replace(",", " "),
+        xaxis_title="Date",
+        yaxis_title=unit,
+        hovermode="x unified",
+    )
+    st.plotly_chart(figure, width="stretch")
+    render_report(
+        key="evm-what-if",
+        title="Pilotage EVM · scénario What-if",
+        rows=(
+            ("PV initial", f"{pv:,.0f}".replace(",", " "), unit, ""),
+            ("EV", f"{ev:,.0f}".replace(",", " "), unit, ""),
+            ("AC initial", f"{ac:,.0f}".replace(",", " "), unit, ""),
+            ("SPI simulé", f"{scenario.spi:.3f}", "-", spi_status),
+            ("CPI simulé", f"{scenario.cpi:.3f}", "-", cpi_status),
+            (
+                "EAC",
+                f"{scenario.eac:,.0f}".replace(",", " ") if scenario.eac is not None else "Non calculable",
+                unit,
+                cpi_status,
+            ),
+            ("Retard approvisionnement", f"{delay}", "jours", ""),
+            ("Surcoût", f"{overrun:,.0f}".replace(",", " "), unit, ""),
+            (
+                "Fin projetée",
+                scenario.projected_finish.strftime("%d/%m/%Y")
+                if scenario.projected_finish
+                else "Non calculable",
+                "date",
+                spi_status,
+            ),
+        ),
+        notes=(
+            "SPI = EV / PV simulé ; CPI = EV / (AC + surcoût) ; EAC = BAC / CPI.",
+            "La date projetée repose sur une extrapolation du reste à faire ; elle ne recalcule ni chemin critique ni calendriers P6.",
+            "Les entrées doivent utiliser la même devise et une date d’état cohérente.",
+        ),
+        chart_series=(
+            ChartSeries(
+                "PV",
+                tuple(point.planned_value for point in scenario.points),
+                "#143746",
+            ),
+            ChartSeries(
+                "EV",
+                tuple(point.earned_value for point in scenario.points),
+                STATUS_COLORS["green"],
+            ),
+            ChartSeries(
+                "AC / EAC",
+                tuple(point.actual_cost for point in scenario.points),
+                STATUS_COLORS["orange"],
+            ),
+        ),
+    )
+
+
+def render_hydraulics() -> None:
+    st.header("Calculateur hydraulique · pertes de charge & DN/PN")
+    show_demo_notice()
+    left, right = st.columns(2)
+    with left:
+        flow = st.number_input("Débit · m³/h", min_value=0.01, value=50.0, step=5.0)
+        length = st.number_input("Longueur droite · m", min_value=0.0, value=100.0, step=10.0)
+        diameter = st.number_input(
+            "Diamètre intérieur de calcul · m",
+            min_value=0.001,
+            value=0.300,
+            format="%.3f",
+        )
+        roughness_mm = st.number_input(
+            "Rugosité absolue · mm", min_value=0.0, value=0.045, format="%.3f"
+        )
+        minor_k = st.number_input(
+            "Somme des coefficients singuliers K · -",
+            min_value=0.0,
+            value=5.0,
+            step=0.5,
+        )
+    with right:
+        hazen_c = st.number_input("Coefficient Hazen–Williams C · -", min_value=1.0, value=140.0)
+        design_pressure = st.number_input(
+            "Pression de calcul (incl. transitoires) · bar",
+            min_value=0.0,
+            value=12.0,
+            step=1.0,
+        )
+        max_velocity = st.number_input(
+            "Vitesse admissible de présélection · m/s",
+            min_value=0.1,
+            value=2.0,
+            step=0.1,
+        )
+        viscosity = st.number_input(
+            "Viscosité cinématique · m²/s",
+            min_value=0.0000001,
+            value=0.000001004,
+            format="%.9f",
+        )
+    try:
+        result = calculate_pipe_losses(
+            flow_m3_h=flow,
+            length_m=length,
+            internal_diameter_m=diameter,
+            roughness_m=roughness_mm / 1000,
+            minor_loss_coefficient=minor_k,
+            hazen_williams_c=hazen_c,
+            design_pressure_bar=design_pressure,
+            max_velocity_m_s=max_velocity,
+            kinematic_viscosity_m2_s=viscosity,
+        )
+    except (TypeError, ValueError) as exc:
+        show_input_error(str(exc))
+        return
+
+    one, two, three = st.columns(3)
+    one.metric("Vitesse conduite saisie", f"{result.velocity_m_s:.2f} m/s")
+    two.metric("Perte Darcy totale", f"{result.total_loss_m:.2f} mCE · {result.total_loss_bar:.3f} bar")
+    three.metric("Perte Hazen–Williams", f"{result.hazen_williams_loss_m:.2f} mCE")
+    dn_status = "green" if result.velocity_within_limit else "red"
+    pn_status = "green" if result.pressure_within_range else "red"
+    dn_col, pn_col = st.columns(2)
+    with dn_col:
+        st.metric("DN indicatif minimal", f"DN {result.recommended_dn_mm}")
+        show_status(
+            dn_status,
+            "Vitesse dans la limite saisie"
+            if result.velocity_within_limit
+            else "Vitesse au-dessus de la limite · diamètre supérieur requis",
+        )
+    with pn_col:
+        st.metric(
+            "PN indicatif",
+            f"PN {result.recommended_pn_bar}"
+            if result.recommended_pn_bar is not None
+            else "Au-delà de la gamme affichée",
+        )
+        show_status(
+            pn_status,
+            "Pression couverte par la gamme indicative"
+            if result.pressure_within_range
+            else "Pression supérieure à PN 40 · vérification spécifique requise",
+        )
+    st.caption(
+        f"Reynolds : {result.reynolds_number:,.0f} · facteur de Darcy–Weisbach : "
+        f"{result.darcy_friction_factor:.4f}. "
+        "PN et DN sont des présélections, non des désignations dimensionnelles garanties."
+    )
+    losses = go.Figure(
+        go.Bar(
+            x=["Darcy linéaire", "Darcy singulière", "Hazen–Williams total"],
+            y=[
+                result.linear_loss_m,
+                result.minor_loss_m,
+                result.hazen_williams_loss_m,
+            ],
+            marker_color=["#143746", "#53646B", STATUS_COLORS["orange"]],
+        )
+    )
+    losses.update_layout(title="Pertes de charge · mCE", yaxis_title="mCE", showlegend=False)
+    st.plotly_chart(losses, width="stretch")
+    render_report(
+        key="hydraulique",
+        title="Calcul hydraulique · pertes et DN/PN",
+        rows=(
+            ("Vitesse", f"{result.velocity_m_s:.3f}", "m/s", dn_status),
+            ("Nombre de Reynolds", f"{result.reynolds_number:.0f}", "-", ""),
+            ("Perte Darcy linéaire", f"{result.linear_loss_m:.3f}", "mCE", ""),
+            ("Perte singulière", f"{result.minor_loss_m:.3f}", "mCE", ""),
+            ("Perte Darcy totale", f"{result.total_loss_m:.3f}", "mCE", ""),
+            ("Perte Darcy totale", f"{result.total_loss_bar:.4f}", "bar", ""),
+            ("Perte Hazen–Williams", f"{result.hazen_williams_loss_m:.3f}", "mCE", ""),
+            ("Diamètre nominal indicatif", f"DN {result.recommended_dn_mm}", "-", dn_status),
+            (
+                "Classe de pression indicative",
+                f"PN {result.recommended_pn_bar}"
+                if result.recommended_pn_bar is not None
+                else "Au-delà de PN 40",
+                "bar",
+                pn_status,
+            ),
+        ),
+        notes=(
+            "Darcy–Weisbach utilise un facteur de frottement explicite (laminaire : 64/Re ; turbulent : approximation de Swamee–Jain).",
+            "Hazen–Williams est une estimation empirique pour l’eau ; comparer les méthodes sur le périmètre choisi.",
+            "Les DN/PN proposés proviennent de listes simplifiées. Vérifier diamètre intérieur réel, matériau, température, coups de bélier et référentiel applicable.",
+        ),
+        chart_series=(
+            ChartSeries(
+                "Pertes · mCE",
+                (
+                    result.linear_loss_m,
+                    result.minor_loss_m,
+                    result.hazen_williams_loss_m,
+                ),
+                "#143746",
+            ),
+        ),
+    )
+
+
+st.sidebar.title("Alluro Hydraulics")
+st.sidebar.caption("Outils de présélection · RO & pilotage EPC")
+page = st.sidebar.radio(
+    "Modules",
+    (
+        "Qualité de l’eau",
+        "Prétraitement · Jar Test",
+        "Énergie & OpEx",
+        "Risques & HSE",
+        "Approvisionnements FAT/SAT",
+        "What-if EVM",
+        "Calculateur hydraulique",
+    ),
+)
+st.sidebar.divider()
+st.sidebar.caption(
+    "Les calculs sont indicatifs. Vérifier les analyses, hypothèses et limites "
+    "constructeur avant toute décision de conception ou d’achat."
+)
+
+st.title("Alluro Hydraulics Engineering")
+if page == "Qualité de l’eau":
+    render_water_quality()
+elif page == "Prétraitement · Jar Test":
+    render_pretreatment()
+elif page == "Énergie & OpEx":
+    render_energy()
+elif page == "Risques & HSE":
+    render_risks()
+elif page == "Approvisionnements FAT/SAT":
+    render_procurement()
+elif page == "What-if EVM":
+    render_evm()
+else:
+    render_hydraulics()

@@ -1,0 +1,204 @@
+import unittest
+from datetime import date
+
+from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
+from modules.hydraulics import calculate_pipe_losses
+from modules.pdf_export import ChartSeries, build_pdf_report
+from modules.water_quality import (
+    ION_DATA,
+    calculate_ion_balance,
+    calculate_pretreatment,
+    calculate_scaling_indices,
+    compare_energy_scenarios,
+)
+
+
+class WaterQualityTests(unittest.TestCase):
+    def test_ion_balance_converts_to_meq_and_flags_imbalance_above_five_percent(self):
+        balanced = {name: 0.0 for name in ION_DATA}
+        balanced.update(sodium=229.9, chloride=354.5)
+
+        result = calculate_ion_balance(balanced)
+
+        self.assertAlmostEqual(result.cations_meq_l, 10.0, places=3)
+        self.assertAlmostEqual(result.anions_meq_l, 10.0, places=3)
+        self.assertEqual(result.status, "green")
+        self.assertAlmostEqual(result.error_percent, 0, places=6)
+        balanced["chloride"] = 325
+        self.assertEqual(calculate_ion_balance(balanced).status, "orange")
+        balanced["chloride"] = 300
+        self.assertEqual(calculate_ion_balance(balanced).status, "red")
+
+    def test_ion_balance_rejects_negative_and_incomplete_analyses(self):
+        with self.assertRaises(ValueError):
+            calculate_ion_balance({"sodium": 1.0})
+        ions = {name: 0.0 for name in ION_DATA}
+        ions["sodium"] = -1
+        with self.assertRaises(ValueError):
+            calculate_ion_balance(ions)
+
+    def test_scaling_indices_return_finite_screening_results(self):
+        result = calculate_scaling_indices(
+            ph=7.4,
+            temperature_c=25,
+            tds_mg_l=1000,
+            calcium_hardness_mg_l_as_caco3=150,
+            alkalinity_mg_l_as_caco3=120,
+        )
+
+        self.assertTrue(-2 < result.lsi < 2)
+        self.assertTrue(0 < result.rsi < 14)
+        self.assertIn(result.lsi_status, {"green", "orange", "red"})
+        with self.assertRaises(ValueError):
+            calculate_scaling_indices(
+                ph=7.4,
+                temperature_c=25,
+                tds_mg_l=0,
+                calcium_hardness_mg_l_as_caco3=150,
+                alkalinity_mg_l_as_caco3=120,
+            )
+
+    def test_jar_test_uses_si_volume_and_preserves_measured_turbidity(self):
+        result = calculate_pretreatment(
+            flow_m3_h=50,
+            doses_mg_l={"coagulant": 20, "antiscalant": 2},
+            tank_volume_m3=10,
+            power_w=100,
+            dynamic_viscosity_pa_s=0.001,
+            raw_turbidity_ntu=10,
+            treated_turbidity_ntu=2,
+        )
+
+        self.assertEqual(result.reagent_doses_kg_h["coagulant"], 1.0)
+        self.assertEqual(result.contact_time_min, 12)
+        self.assertAlmostEqual(result.velocity_gradient_s, 100)
+        self.assertEqual(result.turbidity_removal_percent, 80)
+        with self.assertRaises(ValueError):
+            calculate_pretreatment(
+                flow_m3_h=50,
+                doses_mg_l={"coagulant": 20},
+                tank_volume_m3=10,
+                power_w=100,
+                dynamic_viscosity_pa_s=0,
+            )
+
+    def test_energy_recovery_reduces_energy_and_validates_recovery(self):
+        result = compare_energy_scenarios(
+            permeate_flow_m3_h=50,
+            recovery_fraction=0.45,
+            pump_pressure_bar=60,
+            pump_efficiency=0.82,
+            motor_efficiency=0.95,
+            vfd_efficiency=0.97,
+            electricity_cost_per_kwh=0.18,
+            erd_efficiency=0.95,
+        )
+
+        self.assertGreater(result.without_erd.specific_energy_kwh_m3, 0)
+        self.assertLess(
+            result.with_erd.specific_energy_kwh_m3,
+            result.without_erd.specific_energy_kwh_m3,
+        )
+        self.assertGreater(result.energy_saving_percent, 0)
+        with self.assertRaises(ValueError):
+            compare_energy_scenarios(
+                permeate_flow_m3_h=50,
+                recovery_fraction=1,
+                pump_pressure_bar=60,
+                pump_efficiency=0.82,
+                motor_efficiency=0.95,
+                vfd_efficiency=0.97,
+                electricity_cost_per_kwh=0.18,
+                erd_efficiency=0.95,
+            )
+
+
+class ProjectAndHydraulicsTests(unittest.TestCase):
+    def test_risk_bands_and_sdi_thresholds(self):
+        self.assertEqual(calculate_risk_score(2, 2).status, "green")
+        self.assertEqual(calculate_risk_score(3, 3).status, "orange")
+        self.assertEqual(calculate_risk_score(4, 5).status, "red")
+        self.assertEqual(assess_sdi15(3).status, "green")
+        self.assertEqual(assess_sdi15(4).status, "orange")
+        self.assertEqual(assess_sdi15(6).status, "red")
+        with self.assertRaises(ValueError):
+            calculate_risk_score(0, 2)
+
+    def test_evm_delay_and_overrun_affect_indices_forecast_and_curves(self):
+        common = {
+            "planned_value": 500_000,
+            "earned_value": 450_000,
+            "actual_cost": 520_000,
+            "budget_at_completion": 1_000_000,
+            "project_start": date(2026, 1, 1),
+            "baseline_duration_days": 365,
+        }
+        baseline = simulate_evm(**common, delay_days=0, overrun_cost=0)
+        scenario = simulate_evm(**common, delay_days=30, overrun_cost=50_000)
+
+        self.assertLess(scenario.spi, baseline.spi)
+        self.assertLess(scenario.cpi, baseline.cpi)
+        self.assertGreater(scenario.eac, baseline.eac)
+        self.assertGreater(scenario.projected_finish, baseline.projected_finish)
+        self.assertEqual(scenario.points[-1].earned_value, 1_000_000)
+        self.assertEqual(scenario.points[-1].actual_cost, scenario.eac)
+
+    def test_evm_zero_progress_has_no_division_by_zero_fallback(self):
+        scenario = simulate_evm(
+            planned_value=100,
+            earned_value=0,
+            actual_cost=100,
+            budget_at_completion=1000,
+            delay_days=0,
+            overrun_cost=0,
+            project_start=date(2026, 1, 1),
+            baseline_duration_days=100,
+        )
+
+        self.assertEqual(scenario.spi, 0)
+        self.assertEqual(scenario.cpi, 0)
+        self.assertIsNone(scenario.eac)
+        self.assertIsNone(scenario.projected_finish)
+
+    def test_pipe_losses_and_dn_pn_recommendations(self):
+        result = calculate_pipe_losses(
+            flow_m3_h=50,
+            length_m=100,
+            internal_diameter_m=0.3,
+            roughness_m=0.000045,
+            minor_loss_coefficient=5,
+            hazen_williams_c=140,
+            design_pressure_bar=12,
+            max_velocity_m_s=2,
+        )
+
+        self.assertGreater(result.total_loss_m, result.linear_loss_m)
+        self.assertGreater(result.hazen_williams_loss_m, 0)
+        self.assertEqual(result.recommended_pn_bar, 16)
+        self.assertTrue(result.velocity_within_limit)
+        self.assertTrue(result.pressure_within_range)
+        with self.assertRaises(ValueError):
+            calculate_pipe_losses(
+                flow_m3_h=0,
+                length_m=100,
+                internal_diameter_m=0.3,
+                roughness_m=0.000045,
+                minor_loss_coefficient=5,
+                hazen_williams_c=140,
+                design_pressure_bar=12,
+                max_velocity_m_s=2,
+            )
+
+    def test_pdf_report_contains_a_pdf_header_and_supports_colored_chart(self):
+        data = build_pdf_report(
+            title="Essai hydraulique",
+            rows=(("Vitesse", "1,2", "m/s", "green"),),
+            notes=("Résultat indicatif.",),
+            chart_series=(ChartSeries("PV", (0.0, 1.0)),),
+        )
+
+        self.assertTrue(data.startswith(b"%PDF-"))
+
+
+if __name__ == "__main__":
+    unittest.main()
