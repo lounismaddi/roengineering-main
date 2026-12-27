@@ -3,9 +3,16 @@
 from datetime import date
 from pathlib import Path
 
+from decimal import Decimal
+
 import plotly.graph_objects as go
 import streamlit as st
 
+from modules.currency import (
+    COST_CURRENCY,
+    EUR_TO_DZD_REFERENCE_RATE,
+    convert_eur_to_dzd,
+)
 from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
 from modules.hydraulics import calculate_pipe_losses
 from modules.pdf_export import ChartSeries, STATUS_COLORS, build_pdf_report
@@ -782,7 +789,16 @@ def render_energy() -> None:
             max_value=100.0,
             value=95.0,
         )
-        tariff = st.number_input("Tarif électrique · €/kWh", min_value=0.0, value=0.18, step=0.01)
+        tariff = st.number_input(
+            "Tarif électrique · DZD/kWh",
+            min_value=0.0,
+            value=float(convert_eur_to_dzd(Decimal("0.18"))),
+            step=1.0,
+        )
+        st.caption(
+            f"Tarif de démonstration converti avec le taux indicatif "
+            f"1 EUR ≈ {EUR_TO_DZD_REFERENCE_RATE} DZD. Remplacez-le par le tarif local."
+        )
 
     try:
         comparison = compare_energy_scenarios(
@@ -792,7 +808,7 @@ def render_energy() -> None:
             pump_efficiency=pump_eff / 100,
             motor_efficiency=motor_eff / 100,
             vfd_efficiency=vfd_eff / 100,
-            electricity_cost_per_kwh=tariff,
+            electricity_tariff_dzd_per_kwh=tariff,
             erd_efficiency=erd_eff / 100,
             booster_pressure_bar=booster_pressure,
         )
@@ -808,7 +824,10 @@ def render_energy() -> None:
         with column:
             st.subheader(scenario.name)
             st.metric("Énergie spécifique · kWh/m³", f"{scenario.specific_energy_kwh_m3:.3f}")
-            st.metric("Coût énergétique · €/m³", f"{scenario.energy_cost_per_m3:.4f}")
+            st.metric(
+                "Coût énergétique · DZD/m³",
+                f"{scenario.energy_cost_dzd_per_m3:,.2f}".replace(",", " "),
+            )
     show_status(
         "green" if comparison.energy_saving_percent > 0 else "orange",
         f"Gain énergétique calculé avec ERD : {comparison.energy_saving_percent:.1f} %",
@@ -843,8 +862,8 @@ def render_energy() -> None:
             ),
             (
                 "Coût sans ERD",
-                f"{comparison.without_erd.energy_cost_per_m3:.4f}",
-                "€/m³",
+                f"{comparison.without_erd.energy_cost_dzd_per_m3:,.2f}".replace(",", " "),
+                "DZD/m³",
                 "",
             ),
             (
@@ -855,8 +874,8 @@ def render_energy() -> None:
             ),
             (
                 "Coût avec ERD",
-                f"{comparison.with_erd.energy_cost_per_m3:.4f}",
-                "€/m³",
+                f"{comparison.with_erd.energy_cost_dzd_per_m3:,.2f}".replace(",", " "),
+                "DZD/m³",
                 "",
             ),
             ("Gain énergétique estimé", f"{comparison.energy_saving_percent:.1f}", "%", "green"),
@@ -864,7 +883,7 @@ def render_energy() -> None:
         notes=(
             "Le modèle compare la pression hydraulique fournie et la récupération sur le débit de concentrat, puis applique les rendements pompe, moteur et variateur.",
             "Le calcul ne couvre que la pompe HP et un ERD hydraulique idéalement modélisé. Il ne remplace ni une courbe constructeur ni un bilan énergétique complet.",
-            "Pression de pompe, rendements et tarif sont des valeurs de démonstration modifiables.",
+            "Pression de pompe, rendements et tarif sont des valeurs de démonstration modifiables. Le tarif initial est converti au taux indicatif fourni; confirmer le tarif local en DZD.",
         ),
         chart_series=(
             ChartSeries(
@@ -1147,13 +1166,41 @@ def render_procurement() -> None:
 def render_evm() -> None:
     st.header("Simulateur EVM · What-if")
     show_demo_notice()
+    st.caption(
+        f"Tous les montants sont en {COST_CURRENCY}. Les valeurs de démonstration "
+        f"sont converties au taux indicatif 1 EUR ≈ {EUR_TO_DZD_REFERENCE_RATE} DZD."
+    )
+    unit = COST_CURRENCY
+    monetary_step = float(convert_eur_to_dzd(Decimal("10000")))
+    overrun_max = int(convert_eur_to_dzd(Decimal("500000")))
+    overrun_default = int(convert_eur_to_dzd(Decimal("50000")))
+    overrun_step = int(convert_eur_to_dzd(Decimal("5000")))
     top_left, top_right = st.columns(2)
     with top_left:
-        unit = st.selectbox("Unité monétaire commune", ["EUR", "USD", "MAD"])
-        pv = st.number_input("PV · Planned Value", min_value=1.0, value=500000.0, step=10000.0)
-        ev = st.number_input("EV · Earned Value", min_value=0.0, value=450000.0, step=10000.0)
-        ac = st.number_input("AC · Actual Cost", min_value=1.0, value=520000.0, step=10000.0)
-        bac = st.number_input("BAC · Budget at Completion", min_value=1.0, value=1000000.0, step=10000.0)
+        pv = st.number_input(
+            "PV · Planned Value · DZD",
+            min_value=1.0,
+            value=float(convert_eur_to_dzd(Decimal("500000"))),
+            step=monetary_step,
+        )
+        ev = st.number_input(
+            "EV · Earned Value · DZD",
+            min_value=0.0,
+            value=float(convert_eur_to_dzd(Decimal("450000"))),
+            step=monetary_step,
+        )
+        ac = st.number_input(
+            "AC · Actual Cost · DZD",
+            min_value=1.0,
+            value=float(convert_eur_to_dzd(Decimal("520000"))),
+            step=monetary_step,
+        )
+        bac = st.number_input(
+            "BAC · Budget at Completion · DZD",
+            min_value=1.0,
+            value=float(convert_eur_to_dzd(Decimal("1000000"))),
+            step=monetary_step,
+        )
     with top_right:
         start = st.date_input("Date de début de référence", value=date.today())
         duration = st.number_input(
@@ -1165,11 +1212,11 @@ def render_evm() -> None:
         )
         delay = st.slider("Retard approvisionnement simulé · jours", 0, 120, 14)
         overrun = st.slider(
-            f"Surcoût simulé · {unit}",
+            f"Surcoût simulé · {COST_CURRENCY}",
             min_value=0,
-            max_value=500000,
-            value=50000,
-            step=5000,
+            max_value=overrun_max,
+            value=overrun_default,
+            step=overrun_step,
         )
     try:
         scenario = simulate_evm(
@@ -1221,7 +1268,7 @@ def render_evm() -> None:
     for name, values, color in (
         ("PV · référence", [point.planned_value for point in scenario.points], "#143746"),
         ("EV · acquis", [point.earned_value for point in scenario.points], STATUS_COLORS["green"]),
-        ("AC · coûts / EAC projeté", [point.actual_cost for point in scenario.points], STATUS_COLORS["orange"]),
+        ("AC · coûts / EAC projeté · DZD", [point.actual_cost for point in scenario.points], STATUS_COLORS["orange"]),
     ):
         figure.add_trace(go.Scatter(x=dates, y=values, mode="lines", name=name, line=dict(color=color)))
     figure.update_layout(
@@ -1260,7 +1307,7 @@ def render_evm() -> None:
         notes=(
             "SPI = EV / PV simulé ; CPI = EV / (AC + surcoût) ; EAC = BAC / CPI.",
             "La date projetée repose sur une extrapolation du reste à faire ; elle ne recalcule ni chemin critique ni calendriers P6.",
-            "Les entrées doivent utiliser la même devise et une date d’état cohérente.",
+            "Les entrées et résultats monétaires sont en DZD; la date d’état doit être cohérente.",
         ),
         chart_series=(
             ChartSeries(

@@ -1,4 +1,4 @@
-"""Screening calculations for water chemistry, pretreatment, and RO energy."""
+"""Screening calculations for water chemistry, pretreatment, and RO energy costs in DZD."""
 
 from dataclasses import dataclass
 import math
@@ -55,7 +55,7 @@ class PretreatmentResult:
 class EnergyScenario:
     name: str
     specific_energy_kwh_m3: float
-    energy_cost_per_m3: float
+    energy_cost_dzd_per_m3: float
 
 
 @dataclass(frozen=True)
@@ -243,7 +243,7 @@ def compare_energy_scenarios(
     pump_efficiency: float,
     motor_efficiency: float,
     vfd_efficiency: float,
-    electricity_cost_per_kwh: float,
+    electricity_tariff_dzd_per_kwh: float,
     erd_efficiency: float,
     booster_pressure_bar: float = 0,
 ) -> EnergyComparison:
@@ -261,9 +261,9 @@ def compare_energy_scenarios(
         _finite(name, efficiency)
         if not 0 < efficiency <= 1:
             raise ValueError(f"{name} must be greater than zero and at most one.")
-    _finite("electricity_cost_per_kwh", electricity_cost_per_kwh)
-    if electricity_cost_per_kwh < 0:
-        raise ValueError("electricity_cost_per_kwh cannot be negative.")
+    _finite("electricity_tariff_dzd_per_kwh", electricity_tariff_dzd_per_kwh)
+    if electricity_tariff_dzd_per_kwh < 0:
+        raise ValueError("electricity_tariff_dzd_per_kwh cannot be negative.")
     _finite("booster_pressure_bar", booster_pressure_bar)
     if booster_pressure_bar < 0:
         raise ValueError("booster_pressure_bar cannot be negative.")
@@ -284,7 +284,7 @@ def compare_energy_scenarios(
         return EnergyScenario(
             name=name,
             specific_energy_kwh_m3=specific_energy,
-            energy_cost_per_m3=specific_energy * electricity_cost_per_kwh,
+            energy_cost_dzd_per_m3=specific_energy * electricity_tariff_dzd_per_kwh,
         )
 
     without_erd = scenario("Sans récupérateur d’énergie", 0)

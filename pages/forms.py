@@ -3,6 +3,8 @@ from decimal import Decimal
 from django import forms
 from django.core.validators import MinValueValidator
 
+from modules.currency import COST_CURRENCY, EUR_TO_DZD_REFERENCE_RATE
+
 
 class ContactRequestForm(forms.Form):
     name = forms.CharField(
@@ -72,7 +74,7 @@ class ContactRequestForm(forms.Form):
 
 class EVMInputForm(forms.Form):
     planned_value = forms.DecimalField(
-        label="Valeur planifiée (PV)",
+        label="Valeur planifiée (PV) · DZD",
         max_digits=18,
         decimal_places=2,
         min_value=Decimal("0.01"),
@@ -80,7 +82,7 @@ class EVMInputForm(forms.Form):
         widget=forms.NumberInput(attrs={"min": "0.01", "step": "any"}),
     )
     earned_value = forms.DecimalField(
-        label="Valeur acquise (EV)",
+        label="Valeur acquise (EV) · DZD",
         max_digits=18,
         decimal_places=2,
         min_value=Decimal("0"),
@@ -88,7 +90,7 @@ class EVMInputForm(forms.Form):
         widget=forms.NumberInput(attrs={"min": "0", "step": "any"}),
     )
     actual_cost = forms.DecimalField(
-        label="Coût réel (AC)",
+        label="Coût réel (AC) · DZD",
         max_digits=18,
         decimal_places=2,
         min_value=Decimal("0.01"),
@@ -96,9 +98,14 @@ class EVMInputForm(forms.Form):
         widget=forms.NumberInput(attrs={"min": "0.01", "step": "any"}),
     )
     cost_unit = forms.CharField(
-        label="Devise ou unité monétaire",
-        max_length=20,
-        help_text="Utilisez la même unité pour PV, EV et AC (ex. EUR ou k€).",
+        label="Devise des montants",
+        initial=COST_CURRENCY,
+        max_length=3,
+        disabled=True,
+        help_text=(
+            f"Saisissez tous les montants en {COST_CURRENCY}. "
+            f"Taux de référence indicatif : 1 EUR ≈ {EUR_TO_DZD_REFERENCE_RATE} DZD."
+        ),
         widget=forms.TextInput(attrs={"autocomplete": "off"}),
     )
     warning_threshold = forms.DecimalField(

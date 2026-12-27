@@ -82,6 +82,12 @@ seuils applicables, la chimie, les données constructeur et les critères du
 projet avant toute décision. Les formulaires Services, Contact et À propos
 restent uniquement sur le site Django historique pour l’instant.
 
+Tous les coûts et tarifs affichés par les calculateurs et modules EVM sont en
+DZD. Le taux indicatif fourni, `1 EUR ≈ 150 DZD`, sert uniquement à convertir
+les valeurs de démonstration préremplies; les montants de projet saisis doivent
+déjà être en DZD. Ce taux n’est pas une cotation de marché et doit être confirmé
+avec sa source et sa date pour tout chiffrage réel.
+
 ## Configuration du formulaire de contact
 
 Le formulaire ne transmet ni ne stocke de demande tant que
@@ -187,8 +193,9 @@ données constructeur actuelles.
 
 Les pages sont accessibles à `/pilotage/evm/` et `/methodologie-limites/`.
 Le formulaire EVM calcule `SPI = EV / PV`, `CPI = EV / AC`, `SV = EV - PV` et
-`CV = EV - AC` à partir de valeurs cumulées saisies dans une même unité
-monétaire. L’utilisateur saisit les seuils d’alerte et de cible qui régissent
+`CV = EV - AC` à partir de valeurs cumulées saisies en DZD. L’unité est fixée
+dans le formulaire; les saisies et résultats monétaires sont en DZD. L’utilisateur
+saisit les seuils d’alerte et de cible qui régissent
 les états rouge, orange et vert; aucune limite de couleur n’est imposée ou
 enregistrée par défaut. Les données restent dans la requête et ne sont pas
 archivées. Un indicateur EVM peut alimenter le suivi KRI, mais ne calcule pas

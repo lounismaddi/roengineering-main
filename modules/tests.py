@@ -1,6 +1,8 @@
 import unittest
 from datetime import date
+from decimal import Decimal
 
+from modules.currency import EUR_TO_DZD_REFERENCE_RATE, convert_eur_to_dzd
 from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
 from modules.hydraulics import calculate_pipe_losses
 from modules.pdf_export import ChartSeries, build_pdf_report
@@ -11,6 +13,15 @@ from modules.water_quality import (
     calculate_scaling_indices,
     compare_energy_scenarios,
 )
+
+
+class CurrencyTests(unittest.TestCase):
+    def test_indicative_euro_to_dzd_conversion(self):
+        self.assertEqual(EUR_TO_DZD_REFERENCE_RATE, Decimal("150"))
+        self.assertEqual(convert_eur_to_dzd(Decimal("1")), Decimal("150"))
+        self.assertEqual(convert_eur_to_dzd(Decimal("0.18")), Decimal("27.00"))
+        with self.assertRaises(ValueError):
+            convert_eur_to_dzd(Decimal("NaN"))
 
 
 class WaterQualityTests(unittest.TestCase):
@@ -90,11 +101,15 @@ class WaterQualityTests(unittest.TestCase):
             pump_efficiency=0.82,
             motor_efficiency=0.95,
             vfd_efficiency=0.97,
-            electricity_cost_per_kwh=0.18,
+            electricity_tariff_dzd_per_kwh=27.0,
             erd_efficiency=0.95,
         )
 
         self.assertGreater(result.without_erd.specific_energy_kwh_m3, 0)
+        self.assertAlmostEqual(
+            result.without_erd.energy_cost_dzd_per_m3,
+            result.without_erd.specific_energy_kwh_m3 * 27.0,
+        )
         self.assertLess(
             result.with_erd.specific_energy_kwh_m3,
             result.without_erd.specific_energy_kwh_m3,
@@ -108,7 +123,7 @@ class WaterQualityTests(unittest.TestCase):
                 pump_efficiency=0.82,
                 motor_efficiency=0.95,
                 vfd_efficiency=0.97,
-                electricity_cost_per_kwh=0.18,
+                electricity_tariff_dzd_per_kwh=27.0,
                 erd_efficiency=0.95,
             )
 

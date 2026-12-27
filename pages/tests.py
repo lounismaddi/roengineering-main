@@ -138,7 +138,7 @@ class EVMCalculationTests(SimpleTestCase):
                 "planned_value": "100",
                 "earned_value": "80",
                 "actual_cost": "90",
-                "cost_unit": "EUR",
+                "cost_unit": "DZD",
                 "warning_threshold": "1",
                 "target_threshold": "0.9",
             }
@@ -167,8 +167,10 @@ class EVMAndMethodologyPageTests(SimpleTestCase):
         self.assertContains(response, "CPI · performance coût")
         self.assertContains(response, "Orange · vigilance")
         self.assertContains(response, "0,800")
+        self.assertContains(response, "DZD")
         self.assertContains(response, "méthode de suivi des risques")
         self.assertEqual(response.context["metrics"].schedule_variance, Decimal("-20"))
+        self.assertEqual(response.context["cost_unit"], "DZD")
 
     def test_methodology_page_documents_real_architecture_and_limits(self):
         response = self.client.get(reverse("pages:methodology"))

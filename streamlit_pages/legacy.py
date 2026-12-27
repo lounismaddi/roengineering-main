@@ -7,6 +7,11 @@ from html import escape
 import plotly.graph_objects as go
 import streamlit as st
 
+from modules.currency import (
+    COST_CURRENCY,
+    EUR_TO_DZD_REFERENCE_RATE,
+    convert_eur_to_dzd,
+)
 from modules.pdf_export import ChartSeries, build_pdf_report
 from pages.evm import calculate_evm
 from ro_calculator.calculations import ROCalculationInputs, calculate_screening
@@ -566,12 +571,32 @@ def render_p6_schedule() -> None:
 def render_evm_dashboard() -> None:
     st.header("Pilotage EVM · tableau de bord")
     _show_demo_notice()
+    st.caption(
+        f"Tous les montants sont en {COST_CURRENCY}. Les valeurs de démonstration "
+        f"sont converties au taux indicatif 1 EUR ≈ {EUR_TO_DZD_REFERENCE_RATE} DZD."
+    )
+    unit = COST_CURRENCY
+    monetary_step = float(convert_eur_to_dzd(Decimal("10000")))
     left, right = st.columns(2)
     with left:
-        unit = st.selectbox("Unité monétaire", ["EUR", "USD", "MAD"], key="evm-unit")
-        planned = st.number_input("PV · valeur planifiée", min_value=0.01, value=500000.0)
-        earned = st.number_input("EV · valeur acquise", min_value=0.0, value=450000.0)
-        actual = st.number_input("AC · coût réel", min_value=0.01, value=520000.0)
+        planned = st.number_input(
+            "PV · valeur planifiée · DZD",
+            min_value=0.01,
+            value=float(convert_eur_to_dzd(Decimal("500000"))),
+            step=monetary_step,
+        )
+        earned = st.number_input(
+            "EV · valeur acquise · DZD",
+            min_value=0.0,
+            value=float(convert_eur_to_dzd(Decimal("450000"))),
+            step=monetary_step,
+        )
+        actual = st.number_input(
+            "AC · coût réel · DZD",
+            min_value=0.01,
+            value=float(convert_eur_to_dzd(Decimal("520000"))),
+            step=monetary_step,
+        )
     with right:
         warning = st.number_input(
             "Seuil d’alerte orange", min_value=0.0001, value=0.8, step=0.05
@@ -603,7 +628,7 @@ def render_evm_dashboard() -> None:
     second.metric("CV · écart coût", f"{metrics.cost_variance:,.2f} {unit}")
     st.caption(
         "SPI = EV / PV ; CPI = EV / AC ; SV = EV − PV ; CV = EV − AC. "
-        "PV, EV et AC doivent partager la même devise et la même date d’état."
+        "PV, EV et AC doivent être en DZD et partager la même date d’état."
     )
     pdf = build_pdf_report(
         title="Synthèse de pilotage EVM",
