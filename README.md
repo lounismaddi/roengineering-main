@@ -70,13 +70,17 @@ les vues sont dans `streamlit_pages/`. `modules/pdf_export.py` génère les fich
 et synthèses PDF.
 
 Le planning Streamlit construit un brouillon générique séquentiel et un export
-XER sans appel à Gemini. Les pages Streamlit n’ont pas d’authentification ni de
-stockage multi-utilisateur. Les valeurs initiales sont des exemples de
-démonstration modifiables. Les calculs de qualité d’eau, énergie, pertes de
-charge, risques et échéancier sont des présélections : confirmer les seuils
-applicables, la chimie, les données constructeur et les critères du projet
-avant toute décision. Les formulaires Services, Contact et À propos restent
-uniquement sur le site Django historique pour l’instant.
+XER sans appel à Gemini. Le champ « Project ID P6 » est exporté dans
+`PROJECT.proj_short_name`; choisissez un identifiant disponible dans Primavera.
+Les identifiants numériques internes sont générés séparément. Le Project ID ne
+garantit pas à lui seul l’import : vérifier la version XER, les journaux et les
+contraintes de la base P6 en cas de rejet. Les pages Streamlit n’ont pas
+d’authentification ni de stockage multi-utilisateur. Les valeurs initiales sont
+des exemples de démonstration modifiables. Les calculs de qualité d’eau, énergie,
+pertes de charge, risques et échéancier sont des présélections : confirmer les
+seuils applicables, la chimie, les données constructeur et les critères du
+projet avant toute décision. Les formulaires Services, Contact et À propos
+restent uniquement sur le site Django historique pour l’instant.
 
 ## Configuration du formulaire de contact
 

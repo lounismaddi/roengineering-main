@@ -212,6 +212,11 @@ class ScheduleCompilationTests(SimpleTestCase):
 
         self.assertTrue(decoded.startswith(f"ERMHDR\t{XER_TARGET_VERSION}\t"))
         self.assertIn("Station d’essai RO", decoded)
+        self.assertEqual(
+            tables["PROJECT"][0]["proj_short_name"],
+            "RO-260102-ABC123",
+        )
+        self.assertTrue(tables["PROJECT"][0]["proj_id"].isdigit())
         self.assertEqual(len(tables["PROJWBS"]), 7)
         self.assertEqual(len(tables["TASK"]), 6)
         self.assertEqual(len(tables["TASKPRED"]), 5)

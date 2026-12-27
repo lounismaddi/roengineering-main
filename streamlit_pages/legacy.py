@@ -395,6 +395,15 @@ def render_p6_schedule() -> None:
         value="Station RO de démonstration",
         max_chars=80,
     )
+    project_id = st.text_input(
+        "Project ID P6",
+        value="RO-DEMO",
+        max_chars=20,
+        help=(
+            "Cet identifiant est exporté dans PROJECT.proj_short_name. "
+            "Choisissez un code disponible dans votre base Primavera P6."
+        ),
+    )
     first, second = st.columns(2)
     with first:
         start_date = st.date_input("Date de début", value=date.today())
@@ -445,6 +454,8 @@ def render_p6_schedule() -> None:
             )
         )
     try:
+        if not project_id.strip():
+            raise ValueError("Le Project ID P6 ne peut pas être vide.")
         proposal = ScheduleProposal(
             assumptions=[
                 "Phases séquentielles et durées génériques à confirmer par le chef de projet."
@@ -456,14 +467,14 @@ def render_p6_schedule() -> None:
             start_date=start_date,
             working_days_per_week=workdays,
             proposal=proposal,
-            project_code="RO-DEMO",
-            id_base=100_000_000,
+            project_code=project_id.strip(),
         )
         xer_bytes = build_xer_bytes(plan)
     except (TypeError, ValueError, XerExportError) as exc:
         _show_input_error(f"Planning non exportable : {exc}")
         return
 
+    st.metric("Project ID exporté dans le XER", plan.project_code)
     st.metric("Fin indicative", plan.finish.strftime("%d/%m/%Y"))
     gantt = go.Figure()
     for item in plan.activities:
