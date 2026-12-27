@@ -66,17 +66,55 @@ def _show_input_error(message: str) -> None:
 
 
 def render_home(page_names: tuple[str, ...]) -> None:
-    st.header("Votre espace de travail en ingénierie hydraulique")
-    st.write(
-        "Un point d’entrée unique vers les études RO, les outils de calcul et le "
-        "pilotage EPC. Choisissez un module dans la navigation latérale ou ouvrez-le ici."
+    st.markdown(
+        """
+        <section class="alluro-home-hero">
+          <div>
+            <div class="alluro-hero-kicker">ALLURO · WATER & EPC ENGINEERING</div>
+            <h1>De l’analyse de l’eau<br>à la maîtrise du projet.</h1>
+            <p>Un espace d’ingénierie pour caractériser, dimensionner et piloter les projets de traitement d’eau.</p>
+          </div>
+          <div class="alluro-hero-workflow" aria-label="Étapes d’ingénierie">
+            <div class="alluro-hero-workflow-title">PARCOURS D’INGÉNIERIE</div>
+            <div class="alluro-workflow-step"><span>01</span>Caractériser la ressource</div>
+            <div class="alluro-workflow-line"></div>
+            <div class="alluro-workflow-step"><span>02</span>Concevoir le procédé</div>
+            <div class="alluro-workflow-line"></div>
+            <div class="alluro-workflow-step"><span>03</span>Maîtriser l’exécution</div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<p class="alluro-home-intro">Les outils regroupent les calculs RO, '
+        "l’hydraulique et le pilotage EPC dans une navigation commune.</p>",
+        unsafe_allow_html=True,
     )
     st.markdown(
         '<div class="alluro-note"><strong>Un seul espace de navigation.</strong> '
-        "À ce stade, les modules ne partagent pas de dossier projet sauvegardé : "
+        "Les données ne sont pas encore enregistrées dans un dossier projet partagé ; "
         "les saisies restent dans la session en cours.</div>",
         unsafe_allow_html=True,
     )
+
+    metric_columns = st.columns(3)
+    metric_columns[0].metric("Modules réunis", f"{len(page_names) - 1}")
+    metric_columns[1].metric("Exports disponibles", "PDF · XER")
+    metric_columns[2].metric("Dossier projet partagé", "Non activé")
+
+    action_columns = st.columns([1, 1, 3])
+    with action_columns[0]:
+        st.button(
+            "Ouvrir le calculateur RO",
+            key="home-primary-ro",
+            type="primary",
+            width="stretch",
+            on_click=_navigate_to,
+            args=("Calculateur RO",),
+        )
+    with action_columns[1]:
+        _navigation_button("Préparer un planning P6", "Planning P6", "home-primary-p6")
 
     groups = (
         (
@@ -106,18 +144,30 @@ def render_home(page_names: tuple[str, ...]) -> None:
     page_names_set = set(page_names)
     for group_index, (group_title, cards) in enumerate(groups):
         st.subheader(group_title)
-        columns = st.columns(3)
-        for index, (page, description) in enumerate(cards):
-            if page not in page_names_set:
-                continue
-            with columns[index % 3]:
-                st.markdown(f"**{page}**")
-                st.caption(description)
-                _navigation_button(
-                    f"Ouvrir {page}",
-                    page,
-                    f"home-{group_index}-{index}",
-                )
+        visible_cards = [
+            (index, page, description)
+            for index, (page, description) in enumerate(cards)
+            if page in page_names_set
+        ]
+        for row_start in range(0, len(visible_cards), 3):
+            columns = st.columns(3)
+            for column, (index, page, description) in zip(
+                columns, visible_cards[row_start : row_start + 3]
+            ):
+                with column:
+                    with st.container(border=True):
+                        st.markdown(
+                            f'<div class="alluro-module-index">{group_title.upper()} / '
+                            f'{index + 1:02d}</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(f"#### {page}")
+                        st.caption(description)
+                        _navigation_button(
+                            f"Ouvrir {page}",
+                            page,
+                            f"home-{group_index}-{index}",
+                        )
 
 
 def render_osmosis() -> None:

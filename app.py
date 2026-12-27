@@ -55,29 +55,281 @@ PAGE_NAMES = (
     "Méthodologie & limites",
 )
 
+NAV_GROUPS = (
+    ("ESPACE", ("Accueil",)),
+    (
+        "ÉTUDES & PROCÉDÉ",
+        (
+            "Osmose inverse",
+            "Calculateur RO",
+            "Qualité de l’eau",
+            "Prétraitement · Jar Test",
+            "Énergie & OpEx",
+            "Simulation 3D",
+            "Calculateur hydraulique",
+        ),
+    ),
+    (
+        "PROJET & LIVRAISON",
+        (
+            "Planning P6",
+            "Pilotage EVM",
+            "What-if EVM",
+            "Risques & HSE",
+            "Approvisionnements FAT/SAT",
+        ),
+    ),
+    ("RÉFÉRENCES", ("Méthodologie & limites",)),
+)
+
+
+def set_current_page(target: str) -> None:
+    st.session_state["module_navigation"] = target
+
+
 st.markdown(
     """
     <style>
       :root {
-        --alluro-ink: #143746;
-        --alluro-muted: #53646b;
-        --alluro-border: #d8e1e3;
+        --alluro-ink: #0A1F44;
+        --alluro-primary: #045DCA;
+        --alluro-blue: #079ADF;
+        --alluro-cyan: #27D3EA;
+        --alluro-muted: #52627A;
+        --alluro-border: #D9E4F2;
+        --alluro-surface: #FFFFFF;
+        --alluro-canvas: #F4F8FD;
         --alluro-green: #16A34A;
         --alluro-orange: #F59E0B;
         --alluro-red: #DC2626;
       }
-      .block-container { padding-top: 2rem; padding-bottom: 3rem; }
-      .alluro-note {
-        border-left: 4px solid var(--alluro-ink);
-        background: #f2f6f7;
-        padding: 0.8rem 1rem;
+      .stApp, [data-testid="stAppViewContainer"] {
         color: var(--alluro-ink);
-        margin: 0.5rem 0 1rem;
+        background: var(--alluro-canvas);
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+      }
+      [data-testid="stMainBlockContainer"] {
+        max-width: 1480px;
+        padding: 1rem clamp(1rem, 3vw, 3rem) 3.5rem;
+      }
+      [data-testid="stHeader"] { background: transparent; }
+      [data-testid="stDeployButton"] { display: none; }
+      [data-testid="stMainBlockContainer"] h1,
+      [data-testid="stMainBlockContainer"] h2,
+      [data-testid="stMainBlockContainer"] h3 {
+        color: var(--alluro-ink);
+        letter-spacing: -0.025em;
+      }
+      [data-testid="stMainBlockContainer"] h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 1.08;
+        font-weight: 720;
+      }
+      [data-testid="stMainBlockContainer"] h2 {
+        font-size: clamp(1.45rem, 2.5vw, 2rem);
+        margin-top: 1.5rem;
+      }
+      [data-testid="stMainBlockContainer"] p,
+      [data-testid="stMainBlockContainer"] li {
+        line-height: 1.65;
+      }
+      [data-testid="stSidebar"] {
+        background: var(--alluro-ink);
+        border-right: 1px solid #213858;
+      }
+      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+        color: #E7EEF8;
+      }
+      [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+        color: #B8C8DC;
+      }
+      [data-testid="stSidebar"] .stButton { margin: 0; }
+      [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
+        min-height: 2.6rem;
+        justify-content: flex-start;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        color: #E7EEF8;
+        background: transparent;
+        text-align: left;
+      }
+      [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]:hover {
+        border-color: #375578;
+        color: #FFFFFF;
+        background: #152E53;
+      }
+      [data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+        min-height: 2.6rem;
+        justify-content: flex-start;
+        border: 1px solid var(--alluro-blue);
+        border-radius: 8px;
+        color: #FFFFFF;
+        background: var(--alluro-primary);
+        text-align: left;
+      }
+      .alluro-sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0 1.1rem;
+        border-bottom: 1px solid #304563;
+        margin-bottom: 1rem;
+      }
+      .alluro-brand-mark {
+        display: grid;
+        width: 2.5rem;
+        height: 2.5rem;
+        place-items: center;
+        border: 1px solid #56C5E2;
+        border-radius: 8px;
+        color: #FFFFFF;
+        background: #045DCA;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      .alluro-brand-name {
+        color: #FFFFFF;
+        font-size: 0.95rem;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+      }
+      .alluro-brand-subtitle {
+        display: block;
+        margin-top: 0.12rem;
+        color: #B8C8DC;
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+      }
+      .alluro-nav-group {
+        margin: 1.2rem 0 0.35rem;
+        color: #8EA8C8;
+        font-size: 0.68rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+      }
+      .alluro-appbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.45rem 0 1rem;
+        border-bottom: 1px solid var(--alluro-border);
+        margin-bottom: 1.8rem;
+        color: var(--alluro-muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .alluro-appbar-context {
+        color: var(--alluro-primary);
+        text-align: right;
+      }
+      .alluro-side-footer {
+        padding-top: 0.6rem;
+        color: #B8C8DC;
+        font-size: 0.78rem;
+        line-height: 1.55;
+      }
+      .alluro-home-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.7fr);
+        align-items: stretch;
+        gap: clamp(1.5rem, 5vw, 4rem);
+        overflow: hidden;
+        padding: clamp(1.5rem, 4vw, 3rem);
+        border: 1px solid #233C60;
+        border-radius: 14px;
+        color: #FFFFFF;
+        background: var(--alluro-ink);
+      }
+      .alluro-home-hero h1 {
+        max-width: 800px;
+        margin: 0.75rem 0 1rem;
+        color: #FFFFFF !important;
+        font-size: clamp(2.2rem, 5vw, 4.1rem) !important;
+        line-height: 1.04 !important;
+      }
+      .alluro-home-hero p {
+        max-width: 680px;
+        color: #D9E4F2;
+        font-size: 1.05rem;
+      }
+      .alluro-hero-kicker {
+        color: #72D6EA;
+        font-size: 0.72rem;
+        font-weight: 750;
+        letter-spacing: 0.14em;
+      }
+      .alluro-hero-workflow {
+        display: grid;
+        align-content: center;
+        gap: 0.85rem;
+        padding: 1.25rem;
+        border: 1px solid #405778;
+        border-radius: 10px;
+        background: #10294D;
+      }
+      .alluro-hero-workflow-title {
+        margin-bottom: 0.35rem;
+        color: #AFC2DC;
+        font-size: 0.68rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+      }
+      .alluro-workflow-step {
+        display: grid;
+        grid-template-columns: 2rem 1fr;
+        align-items: center;
+        gap: 0.7rem;
+        color: #FFFFFF;
+        font-weight: 650;
+      }
+      .alluro-workflow-step span {
+        display: grid;
+        width: 1.8rem;
+        height: 1.8rem;
+        place-items: center;
+        border: 1px solid #4D6D97;
+        border-radius: 50%;
+        color: #72D6EA;
+        font-size: 0.75rem;
+      }
+      .alluro-workflow-line {
+        width: 1px;
+        height: 0.8rem;
+        margin-left: 0.9rem;
+        background: #4D6D97;
+      }
+      .alluro-home-intro {
+        max-width: 780px;
+        margin: 1.5rem 0 0.5rem;
+        color: var(--alluro-muted);
+        font-size: 1.02rem;
+      }
+      .alluro-module-index {
+        margin-bottom: 0.55rem;
+        color: var(--alluro-primary);
+        font-size: 0.7rem;
+        font-weight: 750;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+      .alluro-note {
+        border-left: 4px solid var(--alluro-primary);
+        border-radius: 0 8px 8px 0;
+        padding: 0.85rem 1rem;
+        margin: 0.75rem 0 1.25rem;
+        color: var(--alluro-ink);
+        background: #EAF2FC;
+        line-height: 1.6;
       }
       .alluro-status {
         display: inline-block;
         padding: 0.35rem 0.65rem;
-        border-radius: 0.25rem;
+        border-radius: 6px;
         font-weight: 650;
         color: var(--alluro-ink);
         border: 1px solid var(--alluro-border);
@@ -86,8 +338,70 @@ st.markdown(
       .alluro-status.green { border-inline-start-color: var(--alluro-green); }
       .alluro-status.orange { border-inline-start-color: var(--alluro-orange); }
       .alluro-status.red { border-inline-start-color: var(--alluro-red); }
-      @media (max-width: 700px) {
-        .block-container { padding: 1rem; }
+      [data-testid="stMetric"] {
+        min-height: 7rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--alluro-border);
+        border-radius: 10px;
+        background: var(--alluro-surface);
+        box-shadow: 0 2px 8px rgba(10, 31, 68, 0.035);
+      }
+      [data-testid="stMetricLabel"] {
+        color: var(--alluro-muted);
+        font-size: 0.84rem;
+        font-weight: 650;
+      }
+      [data-testid="stMetricValue"] {
+        color: var(--alluro-ink);
+        font-variant-numeric: tabular-nums;
+      }
+      [data-testid="stPlotlyChart"],
+      [data-testid="stDataFrame"],
+      [data-testid="stDataEditor"] {
+        border-radius: 10px;
+      }
+      [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: var(--alluro-border);
+        border-radius: 10px;
+        background: var(--alluro-surface);
+      }
+      [data-testid="stMainBlockContainer"] .stButton > button,
+      [data-testid="stMainBlockContainer"] [data-testid="stDownloadButton"] > button {
+        min-height: 2.75rem;
+        border-radius: 8px;
+        font-weight: 650;
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+      [data-testid="stMainBlockContainer"] [data-testid="stBaseButton-primary"] {
+        border-color: var(--alluro-primary);
+        color: #FFFFFF;
+        background: var(--alluro-primary);
+      }
+      [data-testid="stMainBlockContainer"] [data-testid="stBaseButton-primary"]:hover {
+        border-color: var(--alluro-ink);
+        background: var(--alluro-ink);
+      }
+      input, textarea, [data-baseweb="select"] > div {
+        border-radius: 7px !important;
+      }
+      button:focus-visible, input:focus-visible, textarea:focus-visible,
+      [role="combobox"]:focus-visible {
+        outline: 3px solid var(--alluro-cyan) !important;
+        outline-offset: 2px !important;
+      }
+      @media (max-width: 760px) {
+        [data-testid="stMainBlockContainer"] {
+          padding: 0.75rem 1rem 2rem;
+        }
+        .alluro-appbar {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 0.35rem;
+          margin-bottom: 1.25rem;
+        }
+        .alluro-appbar-context { text-align: left; }
+        [data-testid="stMetric"] { min-height: 5.5rem; }
+        .alluro-home-hero { grid-template-columns: 1fr; }
       }
     </style>
     """,
@@ -1116,20 +1430,45 @@ def render_hydraulics() -> None:
     )
 
 
-st.sidebar.title("Alluro Hydraulics")
-st.sidebar.caption("Outils de présélection · RO & pilotage EPC")
-page = st.sidebar.radio(
-    "Modules",
-    PAGE_NAMES,
-    key="module_navigation",
+page = st.session_state.get("module_navigation", "Accueil")
+if page not in PAGE_NAMES:
+    page = "Accueil"
+st.sidebar.markdown(
+    '<div class="alluro-sidebar-brand">'
+    '<span class="alluro-brand-mark">AH</span>'
+    '<span class="alluro-brand-name">ALLURO'
+    '<span class="alluro-brand-subtitle">HYDRAULICS ENGINEERING</span></span></div>',
+    unsafe_allow_html=True,
 )
+for group, page_group in NAV_GROUPS:
+    st.sidebar.markdown(
+        f'<div class="alluro-nav-group">{group}</div>',
+        unsafe_allow_html=True,
+    )
+    for page_index, item in enumerate(page_group):
+        st.sidebar.button(
+            item,
+            key=f"sidebar-nav-{PAGE_NAMES.index(item)}",
+            type="primary" if page == item else "secondary",
+            width="stretch",
+            on_click=set_current_page,
+            args=(item,),
+        )
 st.sidebar.divider()
-st.sidebar.caption(
-    "Les calculs sont indicatifs. Vérifier les analyses, hypothèses et limites "
-    "constructeur avant toute décision de conception ou d’achat."
+st.sidebar.markdown(
+    '<div class="alluro-side-footer">OUTILS DE PRÉSÉLECTION<br>'
+    "Vérifier les données, hypothèses et limites constructeur avant toute "
+    "décision de conception ou d’achat.</div>",
+    unsafe_allow_html=True,
 )
-
-st.title("Alluro Hydraulics Engineering")
+page_group_label = next(
+    group for group, page_group in NAV_GROUPS if page in page_group
+)
+st.markdown(
+    '<div class="alluro-appbar"><span>ALLURO · ENGINEERING PLATFORM</span>'
+    f'<span class="alluro-appbar-context">{page_group_label} / {page}</span></div>',
+    unsafe_allow_html=True,
+)
 if page == "Accueil":
     render_home(PAGE_NAMES)
 elif page == "Osmose inverse":
