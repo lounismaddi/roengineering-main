@@ -1,16 +1,34 @@
 # Alluro Hydraulics Engineering
 
-Site Django en français consacré au dessalement et au traitement de l’eau par
-osmose inverse. L’accueil, les pages Services, Procédé, Contact et À propos,
-le calculateur indicatif, la simulation pédagogique 3D, le planning préliminaire,
-le tableau de bord EVM et la page Méthodologie & Limites sont disponibles.
+Plateforme Streamlit centrale en français pour les outils RO, l’hydraulique et
+le pilotage EPC. Le site Django historique est conservé pendant la transition;
+les modules de calcul RO, la simulation pédagogique, le planning P6, l’EVM et
+la méthodologie sont désormais accessibles depuis la navigation Streamlit.
 
 Les coordonnées publiques sont centralisées dans `config/company.py`. Le
 formulaire de contact est désactivé par défaut; l’e-mail et le téléphone restent
 affichés comme moyens de contact. Le calculateur est une estimation indicative,
 à valider par un ingénieur.
 
-## Démarrage local
+## Démarrer la plateforme centrale
+
+Prérequis : Python 3.12 ou plus récent.
+
+```bash
+python -m venv .venv
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+Ouvrez ensuite <http://127.0.0.1:8501/>. Tous les modules sont accessibles
+depuis la barre latérale et la page d’accueil.
+
+Les entrées restent dans la session navigateur. Il n’y a pas encore de dossier
+projet commun, de sauvegarde centralisée ou de partage de résultats entre
+modules. Les versions Django sont maintenues temporairement et restent
+disponibles séparément pendant la migration.
+
+## Démarrer le site Django historique
 
 Prérequis : Python 3.12 ou plus récent.
 
@@ -41,30 +59,24 @@ Ouvrez ensuite <http://127.0.0.1:8000/>.
 Ne publiez jamais `.env`. GitHub Pages ne peut pas exécuter Django; une
 publication en ligne de l’application nécessitera un hébergeur Python.
 
-## Poste de travail Streamlit complémentaire
+## Modules Streamlit et limites
 
-Le dépôt comprend aussi une application Streamlit autonome, en complément du
-site Django. Elle regroupe le bilan ionique et les indices LSI/RSI, le
-prétraitement et Jar Test, le bilan énergétique avec/sans ERD, le registre des
-risques/HSE, le suivi approvisionnements FAT/SAT, la simulation EVM et le
-calculateur hydraulique DN/PN. Les calculs déterministes sont isolés dans
-`modules/`; `app.py` gère l’interface et `modules/pdf_export.py` génère les
-rapports PDF. Les rapports Django existants restent séparés.
+La navigation centrale inclut l’osmose inverse, le calculateur RO, la simulation
+3D, le planning P6, le tableau de bord et simulateur EVM, les analyses de
+qualité d’eau et de prétraitement, l’énergie ERD, les risques/HSE, les achats
+FAT/SAT, le calculateur hydraulique et la méthodologie. Les calculs déterministes
+sont isolés dans `modules/` ou réutilisent les moteurs RO, EVM et P6 existants;
+les vues sont dans `streamlit_pages/`. `modules/pdf_export.py` génère les fiches
+et synthèses PDF.
 
-Lancez-la depuis la racine du dépôt après installation des dépendances :
-
-```bash
-streamlit run app.py
-```
-
-La navigation des modules est dans la barre latérale. Les valeurs affichées au
-premier lancement sont des exemples de démonstration modifiables. Les entrées
-restent dans la session du navigateur et ne sont pas archivées par cette
-application. Les calculs de qualité d’eau, d’énergie, pertes de charge, risques
-et échéancier sont des présélections : confirmer les seuils applicables, la
-chimie, les données constructeur et les critères du projet avant toute décision.
-Cette interface complémentaire n’est pas reliée au menu Django et ne fournit
-pas d’authentification ou de stockage multi-utilisateur.
+Le planning Streamlit construit un brouillon générique séquentiel et un export
+XER sans appel à Gemini. Les pages Streamlit n’ont pas d’authentification ni de
+stockage multi-utilisateur. Les valeurs initiales sont des exemples de
+démonstration modifiables. Les calculs de qualité d’eau, énergie, pertes de
+charge, risques et échéancier sont des présélections : confirmer les seuils
+applicables, la chimie, les données constructeur et les critères du projet
+avant toute décision. Les formulaires Services, Contact et À propos restent
+uniquement sur le site Django historique pour l’instant.
 
 ## Configuration du formulaire de contact
 

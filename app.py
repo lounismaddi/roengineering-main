@@ -15,6 +15,15 @@ from modules.water_quality import (
     calculate_scaling_indices,
     compare_energy_scenarios,
 )
+from streamlit_pages.legacy import (
+    render_evm_dashboard,
+    render_home,
+    render_methodology,
+    render_osmosis,
+    render_p6_schedule,
+    render_ro_calculator,
+    render_simulation_3d,
+)
 
 
 st.set_page_config(
@@ -28,6 +37,23 @@ STATUS_LABELS = {
     "orange": "Orange · vigilance / limite",
     "red": "Rouge · risque / dépassement",
 }
+
+PAGE_NAMES = (
+    "Accueil",
+    "Osmose inverse",
+    "Simulation 3D",
+    "Planning P6",
+    "Calculateur RO",
+    "Pilotage EVM",
+    "Qualité de l’eau",
+    "Prétraitement · Jar Test",
+    "Énergie & OpEx",
+    "Risques & HSE",
+    "Approvisionnements FAT/SAT",
+    "What-if EVM",
+    "Calculateur hydraulique",
+    "Méthodologie & limites",
+)
 
 st.markdown(
     """
@@ -1094,15 +1120,8 @@ st.sidebar.title("Alluro Hydraulics")
 st.sidebar.caption("Outils de présélection · RO & pilotage EPC")
 page = st.sidebar.radio(
     "Modules",
-    (
-        "Qualité de l’eau",
-        "Prétraitement · Jar Test",
-        "Énergie & OpEx",
-        "Risques & HSE",
-        "Approvisionnements FAT/SAT",
-        "What-if EVM",
-        "Calculateur hydraulique",
-    ),
+    PAGE_NAMES,
+    key="module_navigation",
 )
 st.sidebar.divider()
 st.sidebar.caption(
@@ -1111,7 +1130,19 @@ st.sidebar.caption(
 )
 
 st.title("Alluro Hydraulics Engineering")
-if page == "Qualité de l’eau":
+if page == "Accueil":
+    render_home(PAGE_NAMES)
+elif page == "Osmose inverse":
+    render_osmosis()
+elif page == "Simulation 3D":
+    render_simulation_3d()
+elif page == "Planning P6":
+    render_p6_schedule()
+elif page == "Calculateur RO":
+    render_ro_calculator()
+elif page == "Pilotage EVM":
+    render_evm_dashboard()
+elif page == "Qualité de l’eau":
     render_water_quality()
 elif page == "Prétraitement · Jar Test":
     render_pretreatment()
@@ -1123,5 +1154,7 @@ elif page == "Approvisionnements FAT/SAT":
     render_procurement()
 elif page == "What-if EVM":
     render_evm()
+elif page == "Méthodologie & limites":
+    render_methodology()
 else:
     render_hydraulics()
