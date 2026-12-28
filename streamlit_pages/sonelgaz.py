@@ -196,31 +196,61 @@ def render_sonelgaz_tariff_simulation(
         )
 
         breakdown = go.Figure()
-        for label, index, color, adjustment in (
-            ("Énergie active", 1, "#045DCA", "all"),
-            ("Puissance PMD + PMA", 2, "#079ADF", "all"),
-            ("Redevance fixe", 3, "#143746", "all"),
-            ("Malus réactif", 4, "#DC2626", "positive"),
-            ("Bonus réactif", 4, "#16A34A", "negative"),
-        ):
+        annotations = []
+        domains = ((0.02, 0.48), (0.52, 0.98))
+        for scenario_index, row in enumerate(chart_rows):
+            items = (
+                ("Énergie active", row[1], "#045DCA"),
+                ("Puissance PMD + PMA", row[2], "#079ADF"),
+                ("Redevance fixe", row[3], "#143746"),
+                ("Malus réactif", max(row[4], Decimal("0")), "#DC2626"),
+            )
+            positive_items = [
+                (label, float(value), color)
+                for label, value, color in items
+                if value > 0
+            ]
+            if not positive_items:
+                continue
+            domain_start, domain_end = domains[scenario_index]
             breakdown.add_trace(
-                go.Bar(
-                    name=label,
-                    x=[row[0] for row in chart_rows],
-                    y=[
-                        float(row[index])
-                        if adjustment == "all"
-                        else max(float(row[index]), 0.0)
-                        if adjustment == "positive"
-                        else min(float(row[index]), 0.0)
-                        for row in chart_rows
-                    ],
-                    marker_color=color,
+                go.Pie(
+                    labels=[item[0] for item in positive_items],
+                    values=[item[1] for item in positive_items],
+                    hole=0.58,
+                    sort=False,
+                    domain=dict(x=[domain_start, domain_end], y=[0, 1]),
+                    marker=dict(colors=[item[2] for item in positive_items]),
+                    textinfo="label+percent",
+                    textposition="inside",
+                    hovertemplate="%{label}: %{value:,.0f} DZD/mois<br>%{percent}<extra></extra>",
+                    showlegend=False,
                 )
             )
-        breakdown.update_layout(
-            title="Décomposition de facture estimée · DZD/mois",
-            yaxis_title="DZD/mois · hors taxes",
-            barmode="relative",
+            center_x = (domain_start + domain_end) / 2
+            charges_total = sum(item[1] for item in positive_items)
+            annotations.append(
+                dict(
+                    text=f"{'Sans' if scenario_index == 0 else 'Avec'} ERD<br>"
+                    f"{_format_dzd(Decimal(str(charges_total)))} DZD",
+                    x=center_x,
+                    y=0.5,
+                    xref="paper",
+                    yref="paper",
+                    showarrow=False,
+                    font=dict(size=11, color="#0A1F44"),
+                )
+            )
+        if breakdown.data:
+            breakdown.update_layout(
+                title="Répartition des charges positives · DZD/mois HT (hors bonus réactif)",
+                annotations=annotations,
+            )
+            render_plotly_chart(breakdown, key="sonelgaz-bill-breakdown")
+        else:
+            st.info("Aucun poste de charge positif à représenter avec les entrées saisies.")
+        st.caption(
+            "Les donuts répartissent les postes facturés positifs; les bonus "
+            "réactifs sont des crédits négatifs, affichés avec le montant de facture "
+            "mais exclus des parts."
         )
-        render_plotly_chart(breakdown, key="sonelgaz-bill-breakdown")

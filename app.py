@@ -44,6 +44,7 @@ st.set_page_config(
     page_title="Alluro Hydraulics Engineering",
     page_icon=str(ALLURO_SYMBOL_PATH),
     layout="wide",
+    initial_sidebar_state="auto",
 )
 
 STATUS_LABELS = {
@@ -154,8 +155,11 @@ st.markdown(
         line-height: 1.65;
       }
       [data-testid="stSidebar"] {
-        background: linear-gradient(165deg, #0A1F44 0%, #102D53 100%);
-        border-right: 1px solid #213858;
+        background:
+          radial-gradient(ellipse at 18% 0%, rgba(39, 211, 234, 0.1), transparent 22rem),
+          linear-gradient(165deg, #0A1F44 0%, #102D53 100%);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 12px 0 34px rgba(10, 31, 68, 0.12);
       }
       [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
         color: #E7EEF8;
@@ -165,37 +169,80 @@ st.markdown(
       }
       [data-testid="stSidebar"] .stButton { margin: 0; }
       [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
-        min-height: 2.6rem;
+        min-height: 2.55rem;
         justify-content: flex-start;
         border: 1px solid transparent;
-        border-radius: 8px;
+        border-radius: 11px;
+        padding-inline: 0.8rem;
         color: #E7EEF8;
         background: transparent;
         text-align: left;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
       }
       [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]:hover {
-        border-color: #375578;
+        border-color: rgba(255, 255, 255, 0.1);
         color: #FFFFFF;
-        background: #152E53;
+        background: rgba(255, 255, 255, 0.075);
+        transform: translateX(2px);
       }
       [data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
-        min-height: 2.6rem;
+        min-height: 2.55rem;
         justify-content: flex-start;
-        border: 1px solid var(--alluro-blue);
-        border-radius: 8px;
+        border: 1px solid rgba(39, 211, 234, 0.3);
+        border-inline-start: 3px solid var(--alluro-cyan);
+        border-radius: 11px;
+        padding-inline: 0.8rem;
         color: #FFFFFF;
-        background: var(--alluro-primary);
+        background: linear-gradient(105deg, rgba(4, 93, 202, 0.56), rgba(7, 154, 223, 0.2));
         text-align: left;
+        font-size: 0.88rem;
+        font-weight: 700;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+      [data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:hover {
+        border-color: rgba(39, 211, 234, 0.55);
+        background: linear-gradient(105deg, rgba(4, 93, 202, 0.7), rgba(7, 154, 223, 0.3));
+      }
+      [data-testid="stSidebarCollapseButton"] {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px;
+        color: #E7EEF8;
+        background: rgba(255, 255, 255, 0.07);
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+      [data-testid="stSidebarCollapseButton"]:hover {
+        border-color: rgba(39, 211, 234, 0.4);
+        color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.13);
+      }
+      button[data-testid="collapsedControl"] {
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 11px;
+        color: var(--alluro-ink);
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 6px 20px rgba(10, 31, 68, 0.15);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        transition: background-color 150ms ease, transform 150ms ease;
+      }
+      button[data-testid="collapsedControl"]:hover {
+        color: var(--alluro-primary);
+        background: #FFFFFF;
+        transform: translateY(-1px);
       }
       .st-key-alluro-sidebar-brand {
-        padding: 0.6rem 0 1.1rem;
-        border-bottom: 1px solid #304563;
-        margin-bottom: 1rem;
+        padding: 0.55rem 0 1.15rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        margin-bottom: 0.8rem;
       }
       .st-key-alluro-sidebar-brand [data-testid="stImage"] {
-        padding: 0.2rem;
-        border-radius: 6px;
+        padding: 0.28rem;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 10px;
         background: #FFFFFF;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
       }
       .alluro-brand-name {
         color: #FFFFFF;
@@ -212,11 +259,19 @@ st.markdown(
         letter-spacing: 0.11em;
       }
       .alluro-nav-group {
-        margin: 1.2rem 0 0.35rem;
-        color: #AFC7E4;
-        font-size: 0.68rem;
+        margin: 1.15rem 0 0.45rem;
+        color: #9EB9DA;
+        font-size: 0.64rem;
         font-weight: 750;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.14em;
+      }
+      .alluro-side-footer {
+        padding: 0.9rem 0.65rem 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        margin-top: 1.15rem;
+        color: #AFC2DC;
+        font-size: 0.72rem;
+        line-height: 1.6;
       }
       .st-key-alluro-app-header {
         padding: 0.45rem 1rem;
@@ -241,12 +296,6 @@ st.markdown(
         letter-spacing: 0.1em;
         text-transform: uppercase;
         text-align: right;
-      }
-      .alluro-side-footer {
-        padding-top: 0.6rem;
-        color: #B8C8DC;
-        font-size: 0.78rem;
-        line-height: 1.55;
       }
       .alluro-home-hero {
         display: grid;
@@ -636,19 +685,36 @@ def render_water_quality() -> None:
             width="stretch",
         )
         ion_chart = go.Figure(
-            go.Bar(
-                x=["Cations", "Anions"],
-                y=[balance.cations_meq_l, balance.anions_meq_l],
-                marker_color=["#143746", STATUS_COLORS[balance.status]],
+            go.Pie(
+                labels=["Cations", "Anions"],
+                values=[balance.cations_meq_l, balance.anions_meq_l],
+                hole=0.58,
+                sort=False,
+                marker=dict(colors=["#045DCA", "#27D3EA"]),
+                textinfo="label+percent",
+                textposition="inside",
+                hovertemplate="%{label}: %{value:.3f} meq/L<br>%{percent}<extra></extra>",
             )
         )
         ion_chart.update_layout(
-            title="Balance des charges · meq/L",
-            yaxis_title="meq/L",
-            showlegend=False,
-            margin=dict(l=20, r=20, t=50, b=20),
+            title="Répartition des charges · meq/L",
+            annotations=[
+                dict(
+                    text=f"Écart<br>{balance.error_percent:.1f} %",
+                    x=0.5,
+                    y=0.5,
+                    xref="paper",
+                    yref="paper",
+                    showarrow=False,
+                    font=dict(size=14, color="#0A1F44"),
+                )
+            ],
         )
         render_plotly_chart(ion_chart)
+        st.caption(
+            "Le donut répartit les charges en valeur absolue; interpréter l’écart "
+            "avec l’indicateur d’électroneutralité ci-dessus."
+        )
     except (TypeError, ValueError) as exc:
         show_input_error(str(exc))
         balance = None
@@ -935,24 +1001,59 @@ def render_energy() -> None:
         "green" if comparison.energy_saving_percent > 0 else "orange",
         f"Gain énergétique calculé avec ERD : {comparison.energy_saving_percent:.1f} %",
     )
+    sec_without_erd = comparison.without_erd.specific_energy_kwh_m3
+    sec_with_erd = comparison.with_erd.specific_energy_kwh_m3
+    energy_difference = sec_without_erd - sec_with_erd
+    if abs(energy_difference) < 1e-9:
+        energy_labels = ["Énergie spécifique"]
+        energy_values = [sec_without_erd]
+        center_label = "SEC<br>kWh/m³"
+    elif energy_difference > 0:
+        energy_labels = ["SEC nette avec ERD", "Énergie évitée"]
+        energy_values = [sec_with_erd, energy_difference]
+        center_label = f"Sans ERD<br>{sec_without_erd:.2f} kWh/m³"
+    else:
+        energy_labels = ["SEC sans ERD", "Surconsommation avec ERD"]
+        energy_values = [sec_without_erd, -energy_difference]
+        center_label = f"Avec ERD<br>{sec_with_erd:.2f} kWh/m³"
     energy_chart = go.Figure(
-        data=[
-            go.Bar(
-                x=["Sans ERD", "Avec ERD / PX"],
-                y=[
-                    comparison.without_erd.specific_energy_kwh_m3,
-                    comparison.with_erd.specific_energy_kwh_m3,
-                ],
-                marker_color=["#53646B", STATUS_COLORS["green"]],
-            )
-        ]
+        go.Pie(
+            labels=energy_labels,
+            values=energy_values,
+            hole=0.58,
+            sort=False,
+            marker=dict(colors=["#079ADF", "#16A34A"]),
+            textinfo="percent",
+            hovertemplate="%{label}: %{value:.3f} kWh/m³<br>%{percent}<extra></extra>",
+        )
     )
     energy_chart.update_layout(
-        title="Énergie spécifique comparée",
-        yaxis_title="kWh/m³ de perméat",
-        showlegend=False,
+        title="Répartition de l’énergie spécifique",
+        annotations=[
+            dict(
+                text=center_label,
+                x=0.5,
+                y=0.5,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                font=dict(size=13, color="#0A1F44"),
+            )
+        ],
     )
     render_plotly_chart(energy_chart)
+    if energy_difference > 0:
+        st.caption(
+            "Le donut décompose la SEC de référence sans ERD entre consommation "
+            "nette avec ERD et énergie évitée."
+        )
+    elif energy_difference < 0:
+        st.caption(
+            "Le donut décompose la SEC avec ERD entre la référence sans ERD et "
+            "la surconsommation calculée dans ce scénario."
+        )
+    else:
+        st.caption("Le modèle calcule ici des SEC identiques avec et sans ERD.")
     render_sonelgaz_tariff_simulation(comparison, permeate_flow)
     render_report(
         key="energie",
