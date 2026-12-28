@@ -167,6 +167,14 @@ st.markdown(
       [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
         color: #B8C8DC;
       }
+      [data-testid="stSidebarHeader"] {
+        position: sticky !important;
+        top: 0;
+        z-index: 20;
+        background:
+          radial-gradient(ellipse at 18% 0%, rgba(39, 211, 234, 0.1), transparent 16rem),
+          #0A1F44;
+      }
       [data-testid="stSidebar"] .stButton { margin: 0; }
       [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
         min-height: 2.55rem;
@@ -205,29 +213,71 @@ st.markdown(
         border-color: rgba(39, 211, 234, 0.55);
         background: linear-gradient(105deg, rgba(4, 93, 202, 0.7), rgba(7, 154, 223, 0.3));
       }
-      [data-testid="stSidebarCollapseButton"] {
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 10px;
-        color: #E7EEF8;
-        background: rgba(255, 255, 255, 0.07);
+      [data-testid="stSidebarCollapseButton"],
+      [data-testid="stSidebarCollapseButton"] button,
+      [data-testid="stSidebar"] button[kind="headerNoPadding"],
+      [data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        z-index: 5;
+        width: 2.45rem;
+        min-width: 2.45rem;
+        height: 2.45rem;
+        min-height: 2.45rem;
+        border: 1px solid rgba(39, 211, 234, 0.48) !important;
+        border-radius: 11px !important;
+        color: #FFFFFF !important;
+        background: rgba(255, 255, 255, 0.16) !important;
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
         transition: background-color 150ms ease, border-color 150ms ease;
       }
-      [data-testid="stSidebarCollapseButton"]:hover {
-        border-color: rgba(39, 211, 234, 0.4);
-        color: #FFFFFF;
-        background: rgba(255, 255, 255, 0.13);
+      [data-testid="stSidebarCollapseButton"]:hover,
+      [data-testid="stSidebarCollapseButton"] button:hover,
+      [data-testid="stSidebar"] button[kind="headerNoPadding"]:hover,
+      [data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"]:hover {
+        border-color: #27D3EA !important;
+        color: #FFFFFF !important;
+        background: rgba(39, 211, 234, 0.24) !important;
       }
-      button[data-testid="collapsedControl"] {
+      [data-testid="stSidebarCollapseButton"] svg,
+      [data-testid="stSidebar"] button[kind="headerNoPadding"] svg,
+      [data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] svg {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: currentColor !important;
+        fill: currentColor;
+        opacity: 1 !important;
+      }
+      button[data-testid="collapsedControl"],
+      button[data-testid="stExpandSidebarButton"] {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        z-index: 1001;
+        width: 2.45rem;
+        min-width: 2.45rem;
+        height: 2.45rem;
+        min-height: 2.45rem;
         border: 1px solid rgba(255, 255, 255, 0.8);
         border-radius: 11px;
         color: var(--alluro-ink);
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.94);
         box-shadow: 0 6px 20px rgba(10, 31, 68, 0.15);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         transition: background-color 150ms ease, transform 150ms ease;
       }
-      button[data-testid="collapsedControl"]:hover {
+      button[data-testid="collapsedControl"] svg,
+      button[data-testid="stExpandSidebarButton"] svg {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: currentColor !important;
+        fill: currentColor;
+        opacity: 1 !important;
+      }
+      button[data-testid="collapsedControl"]:hover,
+      button[data-testid="stExpandSidebarButton"]:hover {
         color: var(--alluro-primary);
         background: #FFFFFF;
         transform: translateY(-1px);
@@ -518,53 +568,127 @@ def show_demo_notice() -> None:
 
 
 def render_engineering() -> None:
-    st.header("Engineering · gestion de projet")
+    st.header("Engineering")
     show_demo_notice()
     st.write(
-        "Un espace de coordination pour structurer le planning, suivre les "
-        "performances, anticiper les risques et piloter les approvisionnements."
+        "Parcours d’ingénierie RO organisé par lots, du procédé à la mise en "
+        "service. Les liens ouvrent les outils déjà intégrés à l’application; "
+        "les limites et études restant à réaliser sont précisées par domaine."
     )
-    modules = (
+    sections = (
         (
-            "Planning P6",
-            "Construire un planning indicatif et préparer un export XER.",
-            "Planifier les activités",
+            "1. Études de procédés et dimensionnement",
+            (
+                "Bilan massique et hydraulique : débits d’eau brute, de perméat "
+                "et de concentrat, ainsi que taux de récupération.",
+                "Prétraitement : coagulation/floculation, DAF, filtres sable ou "
+                "bicouche, UF et dosage des réactifs selon les analyses.",
+                "Train RO et post-traitement : membranes, surface, rejet en sel, "
+                "pressure vessels, une ou deux passes, reminéralisation et désinfection.",
+                "Récupération d’énergie : comparer les scénarios avec et sans ERD/PX "
+                "et suivre la consommation spécifique.",
+            ),
+            (
+                "Calculateur RO",
+                "Qualité de l’eau",
+                "Prétraitement · Jar Test",
+                "Énergie & OpEx",
+                "Osmose inverse",
+            ),
+            "Les outils actuels sont des présélections et ne se connectent pas à "
+            "WAVE, IMSDesign ou ROSA. Les repères fournis de 40–50 % de récupération "
+            "et 55–70 bar (base à confirmer : barg ou bara) ne sont pas des limites "
+            "de conception; vérifier la projection membrane et les données de site.",
         ),
         (
-            "Pilotage EVM",
-            "Suivre SPI, CPI, écarts et scénarios de retard ou de surcoût.",
-            "Suivre les performances",
+            "2. Ingénierie mécanique et tuyauterie",
+            (
+                "Présélectionner les matériaux selon pression, chlorures, température "
+                "et référentiel : super duplex 2507, duplex 2205, PRV ou PEHD.",
+                "Spécifier pompes HP, pompes de gavage et équipements de nettoyage CIP "
+                "à partir des besoins et courbes fournisseur.",
+                "Préparer P&ID, implantation des skids et isométriques de tuyauterie.",
+            ),
+            ("Calculateur hydraulique", "Simulateur d’ouvrage", "Calculateur RO"),
+            "L’application propose des pertes de charge et une maquette de skid; "
+            "elle ne génère pas de P&ID/isométriques et ne valide pas les matériaux, "
+            "pompes ou équipements CIP.",
         ),
         (
-            "Risques",
-            "Évaluer les risques, les mesures préventives et les réponses.",
-            "Ouvrir le registre",
+            "3. Génie civil, prise d’eau et rejet marin",
+            (
+                "Comparer prise en mer ouverte et forages côtiers selon site, "
+                "topographie, géotechnique et qualité de ressource.",
+                "Étudier l’émissaire, les diffuseurs et la dispersion du concentrat "
+                "avec les contraintes environnementales locales.",
+                "Prévoir bassins, bâtiment, réservoirs et rétention des réactifs; "
+                "vérifier corrosion, niveaux d’eau, crues et séismicité.",
+            ),
+            ("Simulateur d’ouvrage", "Osmose inverse"),
+            "La maquette 3D est illustrative; aucun calcul de fondation, ouvrage "
+            "marin ou dispersion de saumure n’est réalisé. Les études de site et "
+            "la vérification par ingénieur habilité restent nécessaires.",
         ),
         (
-            "Approvisionnements FAT/SAT",
-            "Suivre les commandes, livraisons et jalons d’essais.",
-            "Suivre les équipements",
+            "4. Électricité, instrumentation et automatisme",
+            (
+                "Cadrer alimentation HT/MT, transformateurs et VFD des équipements "
+                "tournants à partir du bilan de puissance.",
+                "Définir les mesures en ligne : conductivité/TDS, turbidité, SDI, "
+                "pH, ORP, débits et pressions différentielles.",
+                "Spécifier les séquences PLC/SCADA : démarrage, rinçage au perméat, "
+                "alarmes et déclenchement des procédures CIP.",
+            ),
+            ("Énergie & OpEx", "Qualité de l’eau", "Calculateur RO"),
+            "Les outils exposent des paramètres de calcul et de suivi; les études "
+            "de sélectivité électrique, listes E/S et programmes PLC/SCADA ne sont "
+            "pas encore automatisés.",
+        ),
+        (
+            "5. Gestion de projet et mise en service",
+            (
+                "Coordonner cahier des charges, revues fournisseurs et interfaces "
+                "entre lots process, génie civil et électricité.",
+                "Piloter planning, indicateurs EVM, risques, approvisionnements "
+                "et jalons FAT/SAT.",
+                "Planifier étanchéité, rinçage, chargement des membranes et essais "
+                "de performance; normaliser débit, salinité et consommation.",
+            ),
+            (
+                "Planning P6",
+                "Pilotage EVM",
+                "Risques",
+                "Approvisionnements FAT/SAT",
+            ),
+            "L’application fournit des outils de planning et de suivi; un protocole "
+            "complet de commissioning, critères de réception et normalisation des "
+            "performances reste à établir pour chaque projet.",
         ),
     )
-    for row_start in range(0, len(modules), 2):
-        columns = st.columns(2)
-        for column, (page, description, action) in zip(
-            columns, modules[row_start : row_start + 2]
-        ):
-            with column:
-                with st.container(border=True):
-                    st.subheader(page)
-                    st.write(description)
+    for section_index, (title, scope, module_names, limit) in enumerate(sections):
+        with st.container(border=True):
+            details_column, tools_column = st.columns([1.7, 1])
+            with details_column:
+                st.subheader(title)
+                st.markdown("\n".join(f"- {item}" for item in scope))
+                st.caption(limit)
+            with tools_column:
+                st.caption("OUTILS INTÉGRÉS")
+                for module_name in module_names:
                     st.button(
-                        action,
-                        key=f"engineering-open-{PAGE_NAMES.index(page)}",
+                        f"Ouvrir {module_name}",
+                        key=(
+                            f"engineering-open-{section_index}-"
+                            f"{PAGE_NAMES.index(module_name)}"
+                        ),
                         width="stretch",
                         on_click=set_current_page,
-                        args=(page,),
+                        args=(module_name,),
                     )
     st.caption(
-        "Les saisies restent locales à la session et les plannings, prévisions "
-        "et scores nécessitent une validation par l’équipe projet."
+        "Toutes les valeurs de conception restent à confirmer par les analyses, "
+        "données constructeur, études locales et codes applicables. Les saisies "
+        "de l’application ne sont pas enregistrées dans un dossier projet partagé."
     )
 
 
