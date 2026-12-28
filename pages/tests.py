@@ -26,6 +26,17 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(response, "img/logo-alluro.png")
         self.assertContains(response, 'alt="Alluro Hydraulics Engineering"', html=False)
 
+    def test_header_links_to_the_streamlit_application_in_a_new_tab(self):
+        response = self.client.get(reverse("pages:home"))
+
+        self.assertContains(
+            response,
+            '<a href="https://roengineering-main-hthwkk9whnaneglbyapph8v.streamlit.app/" '
+            'target="_blank" rel="noopener noreferrer" '
+            'aria-label="Notre application (ouvre un nouvel onglet)">Notre application</a>',
+            html=False,
+        )
+
 
 class ServicesPageTests(SimpleTestCase):
     def test_services_page_lists_six_phases_and_marks_domains_to_confirm(self):

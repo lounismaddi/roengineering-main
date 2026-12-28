@@ -337,19 +337,32 @@ def render_ro_calculator() -> None:
     )
     render_plotly_chart(
         go.Figure(
-            go.Bar(
-                x=["Alimentation", "Perméat", "Concentrat"],
-                y=[
-                    result.feed_flow_m3h,
-                    result.permeate_flow_m3h,
-                    result.concentrate_flow_m3h,
+            go.Pie(
+                labels=["Perméat", "Concentrat"],
+                values=[
+                    float(result.permeate_flow_m3h),
+                    float(result.concentrate_flow_m3h),
                 ],
-                marker_color=[NAVY, "#16A34A", "#53646B"],
+                hole=0.58,
+                sort=False,
+                textinfo="percent",
+                hovertemplate="%{label}: %{value:.2f} m³/h (%{percent})<extra></extra>",
+                marker=dict(
+                    colors=["#16A34A", "#53646B"],
+                    line=dict(color="#FFFFFF", width=2),
+                ),
             )
         ).update_layout(
-            title="Bilan des débits",
-            yaxis_title="m³/h",
-            showlegend=False,
+            title="Répartition du débit d’alimentation",
+            showlegend=True,
+            annotations=[
+                dict(
+                    text=f"<b>{result.feed_flow_m3h:.2f}</b><br>m³/h alimentation",
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                )
+            ],
         )
     )
     report_rows = (

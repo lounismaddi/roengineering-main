@@ -715,16 +715,30 @@ def render_pretreatment() -> None:
         )
     )
     jar_chart = go.Figure(
-        go.Bar(
-            x=["Eau brute", "Après Jar Test"],
-            y=[raw_turbidity, treated_turbidity],
-            marker_color=["#53646B", STATUS_COLORS["green"]],
+        go.Pie(
+            labels=["Turbidité éliminée", "Turbidité résiduelle"],
+            values=[raw_turbidity - treated_turbidity, treated_turbidity],
+            hole=0.58,
+            sort=False,
+            textinfo="percent",
+            hovertemplate="%{label}: %{value:.2f} NTU (%{percent})<extra></extra>",
+            marker=dict(
+                colors=[STATUS_COLORS["green"], "#53646B"],
+                line=dict(color="#FFFFFF", width=2),
+            ),
         )
     )
     jar_chart.update_layout(
-        title="Performance mesurée · turbidité",
-        yaxis_title="NTU",
-        showlegend=False,
+        title="Répartition de la turbidité mesurée",
+        showlegend=True,
+        annotations=[
+            dict(
+                text=f"<b>{raw_turbidity:.1f}</b><br>NTU brut",
+                x=0.5,
+                y=0.5,
+                showarrow=False,
+            )
+        ],
     )
     render_plotly_chart(jar_chart)
     render_report(
