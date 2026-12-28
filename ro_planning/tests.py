@@ -410,7 +410,7 @@ class PlanningPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Analyse et pistes de dimensionnement")
         self.assertContains(response, "46 éléments estimés")
-        self.assertContains(response, "ro-screening-basis.md")
+        self.assertContains(response, "ro-screening-basis.")
         generate.assert_called_once()
         sent_context = generate.call_args.kwargs["calculation_context"]
         self.assertEqual(

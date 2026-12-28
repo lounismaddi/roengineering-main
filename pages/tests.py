@@ -1,10 +1,32 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.test import SimpleTestCase
 from django.urls import reverse
 
 from .evm import calculate_evm
 from .forms import EVMInputForm
+
+
+class DeploymentSettingsTests(SimpleTestCase):
+    def test_security_middleware_stack_keeps_django_middleware_and_whitenoise(self):
+        middleware = settings.MIDDLEWARE
+
+        self.assertIn("whitenoise.middleware.WhiteNoiseMiddleware", middleware)
+        self.assertIn("django.middleware.csrf.CsrfViewMiddleware", middleware)
+        self.assertIn("django.contrib.sessions.middleware.SessionMiddleware", middleware)
+        self.assertIn("django.contrib.auth.middleware.AuthenticationMiddleware", middleware)
+        self.assertLess(
+            middleware.index("django.contrib.sessions.middleware.SessionMiddleware"),
+            middleware.index("django.contrib.auth.middleware.AuthenticationMiddleware"),
+        )
+
+    def test_static_files_use_absolute_urls_and_whitenoise_manifest_storage(self):
+        self.assertEqual(settings.STATIC_URL, "/static/")
+        self.assertEqual(
+            settings.STORAGES["staticfiles"]["BACKEND"],
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        )
 
 
 class HomePageTests(SimpleTestCase):
@@ -23,7 +45,7 @@ class HomePageTests(SimpleTestCase):
     def test_header_uses_the_local_alluro_logo_asset(self):
         response = self.client.get(reverse("pages:home"))
 
-        self.assertContains(response, "img/logo-alluro.png")
+        self.assertContains(response, "/static/img/logo-alluro.")
         self.assertContains(response, 'alt="Alluro Hydraulics Engineering"', html=False)
 
     def test_header_links_to_the_streamlit_application_in_a_new_tab(self):

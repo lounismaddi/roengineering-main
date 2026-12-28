@@ -275,3 +275,33 @@ effectuées par les tests automatisés du dépôt.
 La dépendance Three.js est embarquée dans `static/vendor/`; npm n’est pas
 nécessaire pour lancer l’application. Après toute modification, vérifiez
 l’application et ses tests avec les commandes de démarrage ci-dessus.
+
+## Démo publique sur Render
+
+Le dépôt contient un Blueprint Render dans `render.yaml`. Pour créer la démo :
+
+1. Poussez la branche `main` sur GitHub.
+2. Dans Render, choisissez **New > Blueprint**, connectez le dépôt et confirmez
+   la lecture de `render.yaml`.
+3. Vérifiez que les trois ressources gratuites sont créées dans la région de
+   Francfort, puis lancez le déploiement.
+
+Le Blueprint construit les fichiers statiques, applique les migrations, génère
+une `DJANGO_SECRET_KEY` côté Render et lance Django avec Gunicorn. Le site sera
+accessible à l’adresse Render attribuée au service. Django accepte
+automatiquement le hostname Render fourni à l’exécution et son origine HTTPS
+pour la protection CSRF. L’accès externe au cache Redis reste désactivé; le
+service Django y accède par le réseau privé Render.
+
+Cette configuration est une démo, pas un hébergement de référence durable :
+les services web gratuits peuvent s’endormir après une période sans trafic et
+la base PostgreSQL gratuite expire après 30 jours. Render supprime les données
+si la base expirée n’est pas mise à niveau dans les 14 jours de grâce. Passez
+les ressources à des plans persistants et vérifiez une sauvegarde avant toute
+utilisation réelle ou annonce comme site de référence. Les services gratuits
+peuvent aussi être soumis aux limites de quota de votre espace Render.
+
+Le formulaire de contact et les fonctions Gemini restent désactivés tant que
+leurs paramètres SMTP et API n’ont pas été configurés et vérifiés dans les
+variables d’environnement Render. L’application Streamlit liée dans le menu
+reste hébergée séparément sur Streamlit.
