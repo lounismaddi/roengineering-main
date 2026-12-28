@@ -160,11 +160,11 @@ def render_home(page_names: tuple[str, ...]) -> None:
             ),
         ),
         (
-            "Projet, risques & livrables",
+            "Engineering · gestion de projet",
             (
+                ("Engineering", "Espace de coordination du projet et de ses outils."),
                 ("Planning P6", "Planning générique et export XER."),
-                ("Pilotage EVM", "SPI, CPI, écarts et seuils de projet."),
-                ("What-if EVM", "Impact simulé des retards et surcoûts."),
+                ("Pilotage EVM", "SPI, CPI, écarts et scénarios What-if."),
                 ("Risques", "Matrice P×I, registre des risques et SDI₁₅."),
                 ("Approvisionnements FAT/SAT", "Suivi des jalons d’équipements."),
             ),

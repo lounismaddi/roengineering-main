@@ -54,6 +54,7 @@ STATUS_LABELS = {
 
 PAGE_NAMES = (
     "Accueil",
+    "Engineering",
     "Osmose inverse",
     "Simulateur d’ouvrage",
     "Planning P6",
@@ -64,7 +65,6 @@ PAGE_NAMES = (
     "Énergie & OpEx",
     "Risques",
     "Approvisionnements FAT/SAT",
-    "What-if EVM",
     "Calculateur hydraulique",
     "Taux de change",
     "Méthodologie & limites",
@@ -85,11 +85,11 @@ NAV_GROUPS = (
         ),
     ),
     (
-        "PROJET & LIVRAISON",
+        "ENGINEERING · GESTION DE PROJET",
         (
+            "Engineering",
             "Planning P6",
             "Pilotage EVM",
-            "What-if EVM",
             "Risques",
             "Approvisionnements FAT/SAT",
         ),
@@ -112,15 +112,20 @@ st.markdown(
         --alluro-cyan: #27D3EA;
         --alluro-muted: #52627A;
         --alluro-border: #D9E4F2;
-        --alluro-surface: #FFFFFF;
-        --alluro-canvas: #F4F8FD;
+        --alluro-surface: rgba(255, 255, 255, 0.78);
+        --alluro-canvas: #EAF3FA;
+        --alluro-glass-border: rgba(255, 255, 255, 0.86);
+        --alluro-glass-shadow: 0 14px 36px rgba(10, 31, 68, 0.09);
         --alluro-green: #16A34A;
         --alluro-orange: #F59E0B;
         --alluro-red: #DC2626;
       }
       .stApp, [data-testid="stAppViewContainer"] {
         color: var(--alluro-ink);
-        background: var(--alluro-canvas);
+        background:
+          radial-gradient(ellipse at 92% 3%, rgba(39, 211, 234, 0.14), transparent 34rem),
+          radial-gradient(ellipse at 8% 38%, rgba(4, 93, 202, 0.08), transparent 38rem),
+          var(--alluro-canvas);
         font-family: Inter, "Segoe UI", Arial, sans-serif;
       }
       [data-testid="stMainBlockContainer"] {
@@ -149,7 +154,7 @@ st.markdown(
         line-height: 1.65;
       }
       [data-testid="stSidebar"] {
-        background: var(--alluro-ink);
+        background: linear-gradient(165deg, #0A1F44 0%, #102D53 100%);
         border-right: 1px solid #213858;
       }
       [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
@@ -208,16 +213,20 @@ st.markdown(
       }
       .alluro-nav-group {
         margin: 1.2rem 0 0.35rem;
-        color: #8EA8C8;
+        color: #AFC7E4;
         font-size: 0.68rem;
         font-weight: 750;
         letter-spacing: 0.12em;
       }
       .st-key-alluro-app-header {
         padding: 0.45rem 1rem;
-        border-bottom: 1px solid var(--alluro-border);
+        border: 1px solid var(--alluro-glass-border);
+        border-radius: 16px;
         margin-bottom: 1.8rem;
-        background: #FFFFFF;
+        background: rgba(255, 255, 255, 0.65);
+        box-shadow: var(--alluro-glass-shadow);
+        backdrop-filter: blur(18px) saturate(145%);
+        -webkit-backdrop-filter: blur(18px) saturate(145%);
       }
       .st-key-alluro-app-header [data-testid="stImage"] img {
         width: auto !important;
@@ -246,10 +255,13 @@ st.markdown(
         gap: clamp(1.5rem, 5vw, 4rem);
         overflow: hidden;
         padding: clamp(1.5rem, 4vw, 3rem);
-        border: 1px solid #233C60;
-        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 22px;
         color: #FFFFFF;
-        background: var(--alluro-ink);
+        background:
+          radial-gradient(ellipse at 85% 12%, rgba(39, 211, 234, 0.2), transparent 22rem),
+          linear-gradient(135deg, #0A1F44, #123E68);
+        box-shadow: 0 24px 60px rgba(10, 31, 68, 0.22);
       }
       .alluro-home-hero h1 {
         max-width: 800px;
@@ -274,9 +286,11 @@ st.markdown(
         align-content: center;
         gap: 0.85rem;
         padding: 1.25rem;
-        border: 1px solid #405778;
-        border-radius: 10px;
-        background: #10294D;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.09);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
       }
       .alluro-hero-workflow-title {
         margin-bottom: 0.35rem;
@@ -324,13 +338,17 @@ st.markdown(
         text-transform: uppercase;
       }
       .alluro-note {
-        border-left: 4px solid var(--alluro-primary);
-        border-radius: 0 8px 8px 0;
+        border: 1px solid rgba(4, 93, 202, 0.15);
+        border-inline-start: 4px solid var(--alluro-primary);
+        border-radius: 14px;
         padding: 0.85rem 1rem;
         margin: 0.75rem 0 1.25rem;
         color: var(--alluro-ink);
-        background: #EAF2FC;
+        background: rgba(255, 255, 255, 0.66);
         line-height: 1.6;
+        box-shadow: 0 8px 24px rgba(10, 31, 68, 0.055);
+        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
       }
       .alluro-status {
         display: inline-block;
@@ -347,10 +365,12 @@ st.markdown(
       [data-testid="stMetric"] {
         min-height: 7rem;
         padding: 1rem 1.15rem;
-        border: 1px solid var(--alluro-border);
-        border-radius: 10px;
+        border: 1px solid var(--alluro-glass-border);
+        border-radius: 18px;
         background: var(--alluro-surface);
-        box-shadow: 0 2px 8px rgba(10, 31, 68, 0.035);
+        box-shadow: var(--alluro-glass-shadow);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
       }
       [data-testid="stMetricLabel"] {
         color: var(--alluro-muted);
@@ -364,19 +384,25 @@ st.markdown(
       [data-testid="stPlotlyChart"],
       [data-testid="stDataFrame"],
       [data-testid="stDataEditor"] {
-        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(10, 31, 68, 0.065);
       }
       [data-testid="stVerticalBlockBorderWrapper"] {
-        border-color: var(--alluro-border);
-        border-radius: 10px;
+        border-color: var(--alluro-glass-border);
+        border-radius: 18px;
         background: var(--alluro-surface);
+        box-shadow: 0 12px 30px rgba(10, 31, 68, 0.07);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
       }
       [data-testid="stMainBlockContainer"] .stButton > button,
       [data-testid="stMainBlockContainer"] [data-testid="stDownloadButton"] > button {
         min-height: 2.75rem;
-        border-radius: 8px;
+        border-radius: 11px;
         font-weight: 650;
-        transition: border-color 120ms ease, background-color 120ms ease;
+        transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
       }
       [data-testid="stMainBlockContainer"] [data-testid="stBaseButton-primary"] {
         border-color: var(--alluro-primary);
@@ -386,6 +412,7 @@ st.markdown(
       [data-testid="stMainBlockContainer"] [data-testid="stBaseButton-primary"]:hover {
         border-color: var(--alluro-ink);
         background: var(--alluro-ink);
+        transform: translateY(-1px);
       }
       input, textarea, [data-baseweb="select"] > div {
         border-radius: 7px !important;
@@ -394,6 +421,14 @@ st.markdown(
       [role="combobox"]:focus-visible {
         outline: 3px solid var(--alluro-cyan) !important;
         outline-offset: 2px !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+        }
       }
       @media (max-width: 760px) {
         [data-testid="stMainBlockContainer"] {
@@ -430,6 +465,57 @@ def show_demo_notice() -> None:
         "Les valeurs initiales sont des exemples modifiables ; elles ne "
         "constituent ni des données de site ni une base de conception.</div>",
         unsafe_allow_html=True,
+    )
+
+
+def render_engineering() -> None:
+    st.header("Engineering · gestion de projet")
+    show_demo_notice()
+    st.write(
+        "Un espace de coordination pour structurer le planning, suivre les "
+        "performances, anticiper les risques et piloter les approvisionnements."
+    )
+    modules = (
+        (
+            "Planning P6",
+            "Construire un planning indicatif et préparer un export XER.",
+            "Planifier les activités",
+        ),
+        (
+            "Pilotage EVM",
+            "Suivre SPI, CPI, écarts et scénarios de retard ou de surcoût.",
+            "Suivre les performances",
+        ),
+        (
+            "Risques",
+            "Évaluer les risques, les mesures préventives et les réponses.",
+            "Ouvrir le registre",
+        ),
+        (
+            "Approvisionnements FAT/SAT",
+            "Suivre les commandes, livraisons et jalons d’essais.",
+            "Suivre les équipements",
+        ),
+    )
+    for row_start in range(0, len(modules), 2):
+        columns = st.columns(2)
+        for column, (page, description, action) in zip(
+            columns, modules[row_start : row_start + 2]
+        ):
+            with column:
+                with st.container(border=True):
+                    st.subheader(page)
+                    st.write(description)
+                    st.button(
+                        action,
+                        key=f"engineering-open-{PAGE_NAMES.index(page)}",
+                        width="stretch",
+                        on_click=set_current_page,
+                        args=(page,),
+                    )
+    st.caption(
+        "Les saisies restent locales à la session et les plannings, prévisions "
+        "et scores nécessitent une validation par l’équipe projet."
     )
 
 
@@ -924,25 +1010,49 @@ def render_risks() -> None:
             "Risque": "Retard livraison pompe HP",
             "Probabilité (1-5)": 4,
             "Impact (1-5)": 4,
-            "Mitigation": "Suivi hebdomadaire fournisseur, pièces de rechange",
+            "Prévention / réduction": "Jalons contractuels, revue des documents et suivi fabrication/FAT avec le fournisseur.",
+            "Réponse si déclenchement": "Escalader le retard, étudier un transport accéléré ou une solution de secours après validation technique.",
+            "Indicateur de suivi": "Date ferme de livraison, avancement fabrication, statut FAT et marge planning.",
         },
         {
             "Risque": "SDI15 eau brute hors cible",
             "Probabilité (1-5)": 3,
             "Impact (1-5)": 4,
-            "Mitigation": "Campagne d’analyses et essais de prétraitement",
+            "Prévention / réduction": "Caractériser les variations saisonnières de SDI₁₅, turbidité et TSS; confirmer le prétraitement par essais.",
+            "Réponse si déclenchement": "Appliquer les consignes d’exploitation validées, ajuster le prétraitement et consulter les exigences du fournisseur de membranes.",
+            "Indicateur de suivi": "Tendance SDI₁₅, turbidité/TSS, pertes de charge et fréquence des nettoyages.",
+        },
+        {
+            "Risque": "Blooms / méduses ou débris à la prise d’eau",
+            "Probabilité (1-5)": 3,
+            "Impact (1-5)": 4,
+            "Prévention / réduction": "Suivre la qualité de la ressource et la saisonnalité; maintenir les grilles accessibles et leur nettoyage planifié.",
+            "Réponse si déclenchement": "Activer la procédure approuvée de protection/nettoyage de la prise; réduire ou arrêter le captage selon les consignes d’exploitation.",
+            "Indicateur de suivi": "Perte de charge des grilles, débit de prise et fréquence des nettoyages.",
+        },
+        {
+            "Risque": "Cyclone / surcote affectant prise et rejet",
+            "Probabilité (1-5)": 2,
+            "Impact (1-5)": 5,
+            "Prévention / réduction": "Vérifier les niveaux de projet, protections et ancrages avec les données locales et les critères de conception applicables.",
+            "Réponse si déclenchement": "Appliquer le plan d’alerte et de mise en sécurité du site; inspecter prise, rejet et équipements avant remise en service.",
+            "Indicateur de suivi": "Alertes météo officielles, niveaux d’eau, inspections et disponibilité des équipements critiques.",
         },
         {
             "Risque": "Exposition aux produits chimiques",
             "Probabilité (1-5)": 2,
             "Impact (1-5)": 5,
-            "Mitigation": "EPI, FDS et inspection des rétentions",
+            "Prévention / réduction": "EPI adaptés, FDS accessibles, rétentions inspectées et formation aux procédures de manutention.",
+            "Réponse si déclenchement": "Isoler la zone et appliquer la procédure d’urgence/FDS; alerter les responsables et ne reprendre qu’après sécurisation.",
+            "Indicateur de suivi": "Inspections des rétentions, écarts signalés et incidents/presqu’accidents.",
         },
         {
             "Risque": "Dérive du budget énergie",
             "Probabilité (1-5)": 3,
             "Impact (1-5)": 3,
-            "Mitigation": "Mesure de la consommation et analyse mensuelle",
+            "Prévention / réduction": "Établir une référence de consommation spécifique et suivre les rendements des principaux équipements.",
+            "Réponse si déclenchement": "Analyser les causes (débit, pression, rendement, tarif) et valider les actions d’optimisation avant mise en œuvre.",
+            "Indicateur de suivi": "kWh/m³, coût unitaire, débit produit et rendements pompe/ERD.",
         },
     ]
     edited = st.data_editor(
@@ -957,9 +1067,23 @@ def render_risks() -> None:
             "Impact (1-5)": st.column_config.NumberColumn(
                 "Impact (1-5)", min_value=1, max_value=5, step=1, required=True
             ),
-            "Mitigation": st.column_config.TextColumn("Plan de mitigation"),
+            "Prévention / réduction": st.column_config.TextColumn(
+                "Prévention / réduction", required=True
+            ),
+            "Réponse si déclenchement": st.column_config.TextColumn(
+                "Réponse si déclenchement", required=True
+            ),
+            "Indicateur de suivi": st.column_config.TextColumn(
+                "Indicateur de suivi", required=True
+            ),
         },
         key="risk-register",
+    )
+    st.caption(
+        "Pistes inspirées des enjeux décrits dans le rapport fourni sur le site "
+        "Perur/Nemmeli (campagne 2013) : qualité variable de l’eau, TSS, blooms/"
+        "méduses, prise/rejet et aléas côtiers. Ce cas historique n’est pas une "
+        "norme ni une analyse de votre site; adapter les réponses aux études locales."
     )
     try:
         risk_rows = editor_records(edited)
@@ -1041,15 +1165,37 @@ def render_risks() -> None:
         "Bandes de risques illustratives : 1–4 vert, 5–12 orange, 13–25 rouge. "
         "Adapter l’échelle au registre et aux critères HSE du projet. Seuil SDI₁₅ indicatif."
     )
-    report_rows = tuple(
-        (
-            str(row["Risque"]),
-            f"{assessment.score} (P{assessment.probability} × I{assessment.impact})",
-            "score",
-            assessment.status,
-        )
+    risk_report_rows = tuple(
+        item
         for row, assessment in zip(risk_rows, assessments)
-    ) + (
+        for item in (
+            (
+                str(row["Risque"]),
+                f"{assessment.score} (P{assessment.probability} × I{assessment.impact})",
+                "score",
+                assessment.status,
+            ),
+            (
+                f"Prévention · {row['Risque']}",
+                str(row["Prévention / réduction"]),
+                "action",
+                "",
+            ),
+            (
+                f"Réponse · {row['Risque']}",
+                str(row["Réponse si déclenchement"]),
+                "action",
+                "",
+            ),
+            (
+                f"Suivi · {row['Risque']}",
+                str(row["Indicateur de suivi"]),
+                "indicateur",
+                "",
+            ),
+        )
+    )
+    report_rows = risk_report_rows + (
         ("Heures sans accident", f"{hours}", "h", ""),
         ("Presqu’accidents", f"{near_misses}", "nombre", ""),
         ("SDI₁₅ eau brute", f"{sdi:.1f}", "-", sdi_status.status),
@@ -1071,11 +1217,24 @@ def render_risks() -> None:
         rows=report_rows,
         notes=(
             "Score de criblage = probabilité × impact ; niveaux affichés comme bandes indicatives.",
+            "Les actions et indicateurs sont des pistes à adapter au site; elles ne constituent pas une analyse de risque approuvée.",
+            "Le rapport Perur/Nemmeli fourni décrit un cas spécifique et des données historiques; ses constats ne sont pas des critères universels.",
             "Heures sans accident et presqu’accidents sont des données saisies, non vérifiées par l’application.",
             "Le seuil SDI₁₅ doit être confirmé selon la source, le prétraitement et les exigences membranes.",
         ),
         chart_series=(chart,),
     )
+
+
+def render_project_evm() -> None:
+    st.header("Pilotage EVM")
+    dashboard_tab, scenario_tab = st.tabs(
+        ["Indicateurs de pilotage", "Scénario What-if"]
+    )
+    with dashboard_tab:
+        render_evm_dashboard()
+    with scenario_tab:
+        render_evm()
 
 
 def render_procurement() -> None:
@@ -1491,6 +1650,8 @@ def render_hydraulics() -> None:
 
 
 page = st.session_state.get("module_navigation", "Accueil")
+if page == "What-if EVM":
+    page = "Pilotage EVM"
 if page not in PAGE_NAMES:
     page = "Accueil"
 with st.sidebar.container(key="alluro-sidebar-brand"):
@@ -1546,6 +1707,8 @@ with st.container(
     )
 if page == "Accueil":
     render_home(PAGE_NAMES)
+elif page == "Engineering":
+    render_engineering()
 elif page == "Osmose inverse":
     render_osmosis()
 elif page == "Simulateur d’ouvrage":
@@ -1555,7 +1718,7 @@ elif page == "Planning P6":
 elif page == "Calculateur RO":
     render_ro_calculator()
 elif page == "Pilotage EVM":
-    render_evm_dashboard()
+    render_project_evm()
 elif page == "Qualité de l’eau":
     render_water_quality()
 elif page == "Prétraitement · Jar Test":
@@ -1566,8 +1729,6 @@ elif page == "Risques":
     render_risks()
 elif page == "Approvisionnements FAT/SAT":
     render_procurement()
-elif page == "What-if EVM":
-    render_evm()
 elif page == "Taux de change":
     render_currency_converter()
 elif page == "Méthodologie & limites":
