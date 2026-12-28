@@ -55,14 +55,14 @@ STATUS_LABELS = {
 PAGE_NAMES = (
     "Accueil",
     "Osmose inverse",
-    "Simulation 3D",
+    "Simulateur d’ouvrage",
     "Planning P6",
     "Calculateur RO",
     "Pilotage EVM",
     "Qualité de l’eau",
     "Prétraitement · Jar Test",
     "Énergie & OpEx",
-    "Risques & HSE",
+    "Risques",
     "Approvisionnements FAT/SAT",
     "What-if EVM",
     "Calculateur hydraulique",
@@ -80,7 +80,7 @@ NAV_GROUPS = (
             "Qualité de l’eau",
             "Prétraitement · Jar Test",
             "Énergie & OpEx",
-            "Simulation 3D",
+            "Simulateur d’ouvrage",
             "Calculateur hydraulique",
         ),
     ),
@@ -90,7 +90,7 @@ NAV_GROUPS = (
             "Planning P6",
             "Pilotage EVM",
             "What-if EVM",
-            "Risques & HSE",
+            "Risques",
             "Approvisionnements FAT/SAT",
         ),
     ),
@@ -917,7 +917,7 @@ def render_energy() -> None:
 
 
 def render_risks() -> None:
-    st.header("Matrice des risques & registre HSE")
+    st.header("Risques")
     show_demo_notice()
     defaults = [
         {
@@ -1066,8 +1066,8 @@ def render_risks() -> None:
         STATUS_COLORS["orange"],
     )
     render_report(
-        key="risques-hse",
-        title="Registre des risques & KPI HSE",
+        key="risques",
+        title="Registre des risques",
         rows=report_rows,
         notes=(
             "Score de criblage = probabilité × impact ; niveaux affichés comme bandes indicatives.",
@@ -1548,7 +1548,7 @@ if page == "Accueil":
     render_home(PAGE_NAMES)
 elif page == "Osmose inverse":
     render_osmosis()
-elif page == "Simulation 3D":
+elif page == "Simulateur d’ouvrage":
     render_simulation_3d()
 elif page == "Planning P6":
     render_p6_schedule()
@@ -1562,7 +1562,7 @@ elif page == "Prétraitement · Jar Test":
     render_pretreatment()
 elif page == "Énergie & OpEx":
     render_energy()
-elif page == "Risques & HSE":
+elif page == "Risques":
     render_risks()
 elif page == "Approvisionnements FAT/SAT":
     render_procurement()

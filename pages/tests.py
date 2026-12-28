@@ -4,6 +4,7 @@ from django.conf import settings
 from django.test import SimpleTestCase
 from django.urls import reverse
 
+from streamlit_pages.legacy import _build_ro_skid_figure
 from .evm import calculate_evm
 from .forms import EVMInputForm
 
@@ -27,6 +28,29 @@ class DeploymentSettingsTests(SimpleTestCase):
             settings.STORAGES["staticfiles"]["BACKEND"],
             "whitenoise.storage.CompressedManifestStaticFilesStorage",
         )
+
+
+class RO3DSimulationTests(SimpleTestCase):
+    def test_skid_model_displays_the_selected_number_of_membrane_vessels(self):
+        figure = _build_ro_skid_figure(4)
+
+        vessels = [
+            trace
+            for trace in figure.data
+            if trace.name and trace.name.startswith("Tube membranaire ")
+        ]
+        self.assertEqual(len(vessels), 4)
+        self.assertTrue(all(trace.type == "mesh3d" for trace in vessels))
+        self.assertEqual(
+            figure.layout.title.text,
+            "Unité compacte d’osmose inverse · maquette 3D",
+        )
+
+    def test_skid_model_rejects_vessel_counts_outside_its_visual_range(self):
+        with self.assertRaises(ValueError):
+            _build_ro_skid_figure(0)
+        with self.assertRaises(ValueError):
+            _build_ro_skid_figure(7)
 
 
 class HomePageTests(SimpleTestCase):

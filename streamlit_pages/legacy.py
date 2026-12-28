@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal
 from html import escape
+from math import cos, pi, sin
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -154,7 +155,7 @@ def render_home(page_names: tuple[str, ...]) -> None:
                 ("Qualité de l’eau", "Balance ionique et indices LSI/RSI."),
                 ("Prétraitement · Jar Test", "Doses, G, temps de séjour et essais."),
                 ("Énergie & OpEx", "Comparaison de scénarios avec/sans ERD."),
-                ("Simulation 3D", "Schéma pédagogique interactif des flux."),
+                ("Simulateur d’ouvrage", "Maquette 3D interactive d’un skid RO."),
                 ("Calculateur hydraulique", "Pertes de charge et présélection DN/PN."),
             ),
         ),
@@ -164,7 +165,7 @@ def render_home(page_names: tuple[str, ...]) -> None:
                 ("Planning P6", "Planning générique et export XER."),
                 ("Pilotage EVM", "SPI, CPI, écarts et seuils de projet."),
                 ("What-if EVM", "Impact simulé des retards et surcoûts."),
-                ("Risques & HSE", "Matrice P×I, registre HSE et SDI₁₅."),
+                ("Risques", "Matrice P×I, registre des risques et SDI₁₅."),
                 ("Approvisionnements FAT/SAT", "Suivi des jalons d’équipements."),
             ),
         ),
@@ -405,89 +406,346 @@ def render_ro_calculator() -> None:
     )
 
 
-def render_simulation_3d() -> None:
-    st.header("Simulation 3D · schéma pédagogique RO")
-    _show_demo_notice()
-    left, right = st.columns(2)
-    with left:
-        permeate_flow = st.number_input(
-            "Débit de perméat représenté · m³/h",
-            min_value=0.1,
-            value=50.0,
-            key="3d-permeate-flow",
-        )
-    with right:
-        recovery = st.number_input(
-            "Récupération représentée · %",
-            min_value=0.1,
-            max_value=99.9,
-            value=75.0,
-            key="3d-recovery",
-        )
-    feed_flow = permeate_flow / (recovery / 100)
-    concentrate_flow = feed_flow - permeate_flow
+def _cuboid_mesh(
+    name: str,
+    bounds: tuple[float, float, float, float, float, float],
+    color: str,
+) -> go.Mesh3d:
+    x0, x1, y0, y1, z0, z1 = bounds
+    vertices = (
+        (x0, y0, z0),
+        (x1, y0, z0),
+        (x1, y1, z0),
+        (x0, y1, z0),
+        (x0, y0, z1),
+        (x1, y0, z1),
+        (x1, y1, z1),
+        (x0, y1, z1),
+    )
+    return go.Mesh3d(
+        x=[point[0] for point in vertices],
+        y=[point[1] for point in vertices],
+        z=[point[2] for point in vertices],
+        i=[0, 0, 4, 4, 0, 0, 1, 1, 2, 2, 3, 3],
+        j=[1, 2, 5, 6, 1, 5, 2, 6, 3, 7, 0, 4],
+        k=[2, 3, 6, 7, 5, 4, 6, 5, 7, 6, 4, 7],
+        name=name,
+        color=color,
+        flatshading=True,
+        hovertemplate=f"{name}<extra></extra>",
+        showlegend=False,
+    )
 
-    nodes = {
-        "Captage": (0, 0, 0),
-        "Prétraitement": (1, 0, 0),
-        "Pompe HP": (2, 0, 0),
-        "Rack membranaire": (3, 0, 0),
-        "Perméat": (4, -1, 0.6),
-        "Concentrat": (4, 1, -0.6),
-    }
+
+def _cylinder_mesh(
+    name: str,
+    start: float,
+    end: float,
+    center: tuple[float, float],
+    radius: float,
+    color: str,
+    *,
+    axis: str,
+    segments: int = 24,
+) -> go.Mesh3d:
+    if axis not in {"x", "z"}:
+        raise ValueError("Cylinder axis must be x or z.")
+
+    vertices = []
+    for position in (start, end):
+        for segment in range(segments):
+            angle = 2 * pi * segment / segments
+            if axis == "x":
+                point = (
+                    position,
+                    center[0] + radius * cos(angle),
+                    center[1] + radius * sin(angle),
+                )
+            else:
+                point = (
+                    center[0] + radius * cos(angle),
+                    center[1] + radius * sin(angle),
+                    position,
+                )
+            vertices.append(point)
+    centers = (
+        (start, center[0], center[1])
+        if axis == "x"
+        else (center[0], center[1], start),
+        (end, center[0], center[1])
+        if axis == "x"
+        else (center[0], center[1], end),
+    )
+    vertices.extend(centers)
+    first_center, second_center = 2 * segments, 2 * segments + 1
+    i, j, k = [], [], []
+    for segment in range(segments):
+        following = (segment + 1) % segments
+        i.extend((segment, following, first_center, second_center))
+        j.extend((following, following + segments, following, segment + segments))
+        k.extend((segment + segments, segment + segments, segment, following + segments))
+
+    return go.Mesh3d(
+        x=[point[0] for point in vertices],
+        y=[point[1] for point in vertices],
+        z=[point[2] for point in vertices],
+        i=i,
+        j=j,
+        k=k,
+        name=name,
+        color=color,
+        flatshading=False,
+        lighting=dict(ambient=0.65, diffuse=0.8, specular=0.2, roughness=0.7),
+        hovertemplate=f"{name}<extra></extra>",
+        showlegend=False,
+    )
+
+
+def _segments_trace(
+    name: str,
+    segments: tuple[tuple[tuple[float, float, float], tuple[float, float, float]], ...],
+    color: str,
+    width: int,
+) -> go.Scatter3d:
+    x, y, z = [], [], []
+    for start, end in segments:
+        for point in (start, end):
+            x.append(point[0])
+            y.append(point[1])
+            z.append(point[2])
+        x.append(None)
+        y.append(None)
+        z.append(None)
+    return go.Scatter3d(
+        x=x,
+        y=y,
+        z=z,
+        mode="lines",
+        line=dict(color=color, width=width),
+        name=name,
+        hovertemplate=f"{name}<extra></extra>",
+        showlegend=False,
+    )
+
+
+def _build_ro_skid_figure(vessel_count: int) -> go.Figure:
+    if not 1 <= vessel_count <= 6:
+        raise ValueError("The illustrative model supports 1 to 6 vessels.")
+
     figure = go.Figure()
-    for start, finish, label, flow, color in (
-        ("Captage", "Prétraitement", "Eau brute", feed_flow, "#143746"),
-        ("Prétraitement", "Pompe HP", "Eau prétraitée", feed_flow, "#143746"),
-        ("Pompe HP", "Rack membranaire", "Alimentation RO", feed_flow, "#143746"),
-        ("Rack membranaire", "Perméat", "Perméat", permeate_flow, "#16A34A"),
-        ("Rack membranaire", "Concentrat", "Concentrat", concentrate_flow, "#F59E0B"),
-    ):
-        x1, y1, z1 = nodes[start]
-        x2, y2, z2 = nodes[finish]
+    frame_segments = [
+        ((0.15, -1.05, 0.15), (5.5, -1.05, 0.15)),
+        ((0.15, 1.05, 0.15), (5.5, 1.05, 0.15)),
+        ((0.15, -1.05, 0.15), (0.15, 1.05, 0.15)),
+        ((2.8, -1.05, 0.15), (2.8, 1.05, 0.15)),
+        ((5.5, -1.05, 0.15), (5.5, 1.05, 0.15)),
+    ]
+    for x_position in (0.15, 5.5):
+        for y_position in (-1.05, 1.05):
+            frame_segments.append(
+                ((x_position, y_position, 0.15), (x_position, y_position, 3.45))
+            )
+    frame_segments.extend(
+        (
+            ((0.15, -1.05, 3.45), (5.5, -1.05, 3.45)),
+            ((0.15, 1.05, 3.45), (5.5, 1.05, 3.45)),
+            ((0.15, -1.05, 3.45), (0.15, 1.05, 3.45)),
+            ((5.5, -1.05, 3.45), (5.5, 1.05, 3.45)),
+        )
+    )
+    figure.add_trace(_segments_trace("Châssis du skid", tuple(frame_segments), "#045DCA", 7))
+
+    figure.add_trace(
+        _cylinder_mesh(
+            "Filtre vertical",
+            0.3,
+            1.75,
+            (-0.55, 0),
+            0.28,
+            "#8C9AA8",
+            axis="z",
+        )
+    )
+    for index in range(vessel_count):
+        elevation = 1.0 + index * 0.42
         figure.add_trace(
-            go.Scatter3d(
-                x=[x1, x2],
-                y=[y1, y2],
-                z=[z1, z2],
-                mode="lines",
-                line=dict(color=color, width=8),
-                name=label,
-                hovertemplate=f"{label}<br>Débit illustratif : {flow:.2f} m³/h<extra></extra>",
+            _cylinder_mesh(
+                f"Tube membranaire {index + 1}",
+                1.35,
+                4.9,
+                (0.15, elevation),
+                0.16,
+                "#E9EEF3",
+                axis="x",
             )
         )
     figure.add_trace(
+        _cylinder_mesh(
+            "Moteur électrique",
+            1.15,
+            1.95,
+            (-0.58, 0.55),
+            0.25,
+            "#384B5A",
+            axis="x",
+        )
+    )
+    figure.add_trace(
+        _cylinder_mesh(
+            "Pompe haute pression",
+            1.95,
+            2.65,
+            (-0.58, 0.55),
+            0.3,
+            "#2477B8",
+            axis="x",
+        )
+    )
+    figure.add_trace(
+        _cuboid_mesh(
+            "Armoire de commande",
+            (4.85, 5.42, 0.48, 1.0, 1.0, 2.95),
+            "#DCE3EA",
+        )
+    )
+    figure.add_trace(
+        _cuboid_mesh(
+            "Écran de commande",
+            (4.98, 5.28, 0.45, 0.48, 2.35, 2.65),
+            "#143746",
+        )
+    )
+    for index, x_position in enumerate((3.9, 4.35)):
+        figure.add_trace(
+            _cuboid_mesh(
+                f"Cuve de dosage {index + 1}",
+                (x_position, x_position + 0.34, -0.98, -0.68, 0.2, 0.88),
+                "#D5E4E8",
+            )
+        )
+
+    figure.add_trace(
+        _segments_trace(
+            "Alimentation · parcours indicatif",
+            (
+                ((0.55, -0.55, 1.1), (1.15, -0.58, 1.1)),
+                ((1.15, -0.58, 1.1), (1.15, -0.58, 0.55)),
+                ((1.15, -0.58, 0.55), (2.65, -0.58, 0.55)),
+                ((2.65, -0.58, 0.55), (2.65, -0.58, 1.45)),
+                ((2.65, -0.58, 1.45), (1.25, -0.58, 1.45)),
+            ),
+            "#079ADF",
+            6,
+        )
+    )
+    figure.add_trace(
+        _segments_trace(
+            "Perméat · parcours indicatif",
+            (
+                ((4.9, 0.15, 2.25), (5.15, 0.15, 2.25)),
+                ((5.15, 0.15, 2.25), (5.15, -0.2, 2.25)),
+            ),
+            "#16A34A",
+            6,
+        )
+    )
+    figure.add_trace(
+        _segments_trace(
+            "Concentrat · parcours indicatif",
+            (
+                ((4.9, 0.15, 1.35), (5.2, 0.15, 1.35)),
+                ((5.2, 0.15, 1.35), (5.5, 0.45, 1.35)),
+            ),
+            "#F59E0B",
+            6,
+        )
+    )
+    label_positions = (
+        (0.55, -0.6, 1.95, "Filtre"),
+        (2.0, -0.9, 0.25, "Pompe HP"),
+        (3.15, -0.2, 3.25, "Membranes"),
+        (4.55, 1.05, 3.05, "Commande"),
+        (4.15, -1.05, 1.0, "Dosage"),
+    )
+    figure.add_trace(
         go.Scatter3d(
-            x=[point[0] for point in nodes.values()],
-            y=[point[1] for point in nodes.values()],
-            z=[point[2] for point in nodes.values()],
-            text=list(nodes),
-            mode="markers+text",
-            textposition="top center",
-            marker=dict(size=7, color=NAVY),
-            name="Équipements",
-            hovertemplate="%{text}<extra></extra>",
+            x=[item[0] for item in label_positions],
+            y=[item[1] for item in label_positions],
+            z=[item[2] for item in label_positions],
+            text=[item[3] for item in label_positions],
+            mode="text",
+            textfont=dict(size=11, color=NAVY),
+            hoverinfo="skip",
+            showlegend=False,
         )
     )
     figure.update_layout(
-        title="Filière RO · schéma de procédé 3D",
+        title="Unité compacte d’osmose inverse · maquette 3D",
+        showlegend=False,
+        margin=dict(l=0, r=0, t=50, b=0),
+        height=560,
         scene=dict(
             xaxis=dict(visible=False),
             yaxis=dict(visible=False),
             zaxis=dict(visible=False),
             aspectmode="manual",
-            aspectratio=dict(x=2.5, y=1.5, z=1),
+            aspectratio=dict(x=2.5, y=1, z=1.65),
+            camera=dict(eye=dict(x=1.6, y=1.6, z=1.25)),
+            bgcolor="#F4F8FD",
         ),
-        margin=dict(l=0, r=0, t=50, b=0),
-        legend=dict(orientation="h"),
-        height=560,
     )
-    render_plotly_chart(figure)
-    st.metric("Débit d’alimentation illustratif", f"{feed_flow:.2f} m³/h")
-    st.metric("Débit de concentrat illustratif", f"{concentrate_flow:.2f} m³/h")
+    return figure
+
+
+def render_simulation_3d() -> None:
+    st.header("Simulateur d’ouvrage · unité RO sur skid")
+    _show_demo_notice()
+    flow_column, recovery_column, vessel_column = st.columns(3)
+    with flow_column:
+        permeate_flow = st.number_input(
+            "Débit de perméat illustratif · m³/h",
+            min_value=0.1,
+            value=50.0,
+            key="3d-permeate-flow",
+        )
+    with recovery_column:
+        recovery = st.number_input(
+            "Récupération illustrative · %",
+            min_value=0.1,
+            max_value=99.9,
+            value=75.0,
+            key="3d-recovery",
+        )
+    with vessel_column:
+        vessel_count = st.slider(
+            "Tubes membranaires représentés",
+            min_value=1,
+            max_value=6,
+            value=4,
+            key="3d-vessel-count",
+        )
+
+    feed_flow = permeate_flow / (recovery / 100)
+    concentrate_flow = feed_flow - permeate_flow
+    feed_metric, permeate_metric, concentrate_metric = st.columns(3)
+    feed_metric.metric("Alimentation calculée", f"{feed_flow:.2f} m³/h")
+    permeate_metric.metric("Perméat", f"{permeate_flow:.2f} m³/h")
+    concentrate_metric.metric("Concentrat", f"{concentrate_flow:.2f} m³/h")
+
+    model_column, reference_column = st.columns([1.6, 1], gap="large")
+    with model_column:
+        render_plotly_chart(_build_ro_skid_figure(vessel_count))
+    with reference_column:
+        st.image(
+            str(STATIC_IMAGE_DIR / "ro-skid-reference.jpg"),
+            width="stretch",
+            alt="Unité d’osmose inverse compacte montée sur un skid",
+        )
+        st.caption("Photo de référence fournie pour guider la maquette 3D.")
     st.caption(
-        "Maquette de procédé rotative et zoomable. Les positions sont schématiques ; "
-        "aucune géométrie d’usine ni dynamique de flux n’est calculée."
+        "La maquette est schématique et non à l’échelle. Le nombre de tubes modifie "
+        "uniquement la représentation; les débits calculés ne dimensionnent ni la "
+        "structure, ni les équipements, ni les circuits."
     )
 
 
@@ -744,7 +1002,7 @@ def render_methodology() -> None:
             - LSI/RSI, DN et PN sont des criblages, pas des validations de conception.
             """
         )
-    with st.expander("Pilotage, risques & HSE"):
+    with st.expander("Pilotage et risques"):
         st.markdown(
             """
             - `SPI = EV / PV`, `CPI = EV / AC` et `EAC = BAC / CPI`.

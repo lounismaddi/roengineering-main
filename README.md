@@ -2,7 +2,7 @@
 
 Plateforme Streamlit centrale en français pour les outils RO, l’hydraulique et
 le pilotage EPC. Le site Django historique est conservé pendant la transition;
-les modules de calcul RO, la simulation pédagogique, le planning P6, l’EVM et
+les modules de calcul RO, la maquette 3D d’un skid RO, le planning P6, l’EVM et
 la méthodologie sont désormais accessibles depuis la navigation Streamlit.
 
 Les coordonnées publiques sont centralisées dans `config/company.py`. Le
