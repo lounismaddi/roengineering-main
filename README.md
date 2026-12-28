@@ -145,8 +145,8 @@ durées et rôles génériques doivent être vérifiés par l’équipe projet. 
 sur le bouton de génération, les informations de projet saisies sont envoyées
 à l’API Google Gemini; n’y saisissez aucune information confidentielle. Gemini
 retourne une proposition structurée, puis l’application construit le fichier
-XER localement. Les fonctions Gemini sont désactivées par défaut et la clé
-reste côté serveur.
+XER localement. La génération du planning Django reste désactivée par défaut
+et la clé reste côté serveur.
 
 La page Planning permet aussi de demander à Gemini une analyse préliminaire,
 des recommandations et des pistes de pré-dimensionnement. Depuis le résultat
@@ -176,6 +176,28 @@ Les ressources sont des rôles génériques sans coûts, et les charges peuvent
 être surallouées. Revérifiez calendriers, relations, charges et dates dans P6.
 L’export annonce le format XER 22.12; un import réel dans Primavera P6 22.12
 reste à valider avant tout usage de production.
+
+La barre d’application Streamlit propose aussi « Ask IA » depuis chaque
+rubrique. Le mode Ask répond à une question; « Build with IA » prépare un
+brouillon structuré de livrable ou de plan de travail. L’appel est déclenché
+uniquement après l’envoi explicite. Le nom du module actif, la demande et les
+six derniers messages au maximum sont transmis à Google Gemini; les champs des
+calculateurs ne sont pas joints automatiquement. N’envoyez aucune donnée
+confidentielle. Les réponses restent dans la session et sont limitées à trois
+demandes par heure et par session. Elles ne constituent ni un dimensionnement
+validé ni du code exécutable.
+
+Pour l’application Streamlit locale, configurez `GEMINI_API_KEY` et, si besoin,
+`GEMINI_MODEL` dans `.env`. Sur Streamlit Community Cloud, définissez ces mêmes
+valeurs dans les secrets de l’application :
+
+```toml
+GEMINI_API_KEY = "votre-cle-api"
+GEMINI_MODEL = "gemini-3.8-flash"
+```
+
+Le secret n’est jamais affiché dans l’interface. Sans clé, le panneau reste
+consultable mais l’envoi est désactivé.
 
 ## Calculateur RO et rapport PDF
 

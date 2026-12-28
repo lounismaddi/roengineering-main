@@ -1,6 +1,8 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import plotly.graph_objects as go
 
@@ -8,6 +10,11 @@ from modules.chart_style import ALLURO_CHART_COLORS, apply_alluro_chart_style
 from modules.currency import EUR_TO_DZD_REFERENCE_RATE, convert_eur_to_dzd
 from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
 from modules.frankfurter import convert_amount
+from modules.gemini_assistant import (
+    BUILD_MODE,
+    MAX_QUESTION_LENGTH,
+    generate_engineering_response,
+)
 from modules.hydraulics import calculate_pipe_losses
 from modules.pdf_export import ChartSeries, build_pdf_report
 from modules.sonelgaz_tariff import (
@@ -139,6 +146,53 @@ class ChartStyleTests(unittest.TestCase):
         self.assertEqual(list(styled.layout.colorway), list(ALLURO_CHART_COLORS))
         self.assertEqual(len(styled.data), 1)
         self.assertEqual(styled.layout.plot_bgcolor, "#FFFFFF")
+
+
+class GeminiAssistantTests(unittest.TestCase):
+    def test_build_request_uses_configured_model_and_current_module_context(self):
+        response = SimpleNamespace(text="Brouillon préliminaire.")
+        history = [
+            {"role": "user", "page": "Engineering", "content": "Décrire le lot process."}
+        ]
+        with patch("modules.gemini_assistant.genai.Client") as client_factory:
+            client = client_factory.return_value.__enter__.return_value
+            client.models.generate_content.return_value = response
+
+            answer = generate_engineering_response(
+                api_key="test-key",
+                model="test-model",
+                current_page="Engineering",
+                mode=BUILD_MODE,
+                question="Prépare une liste de livrables.",
+                history=history,
+            )
+
+        self.assertEqual(answer, "Brouillon préliminaire.")
+        call = client.models.generate_content.call_args.kwargs
+        self.assertEqual(call["model"], "test-model")
+        self.assertIn("Engineering", call["contents"])
+        self.assertIn("Décrire le lot process.", call["contents"])
+
+    def test_invalid_requests_are_rejected_before_calling_gemini(self):
+        with patch("modules.gemini_assistant.genai.Client") as client_factory:
+            with self.assertRaises(ValueError):
+                generate_engineering_response(
+                    api_key="test-key",
+                    model="test-model",
+                    current_page="Engineering",
+                    mode=BUILD_MODE,
+                    question=" ",
+                )
+            with self.assertRaises(ValueError):
+                generate_engineering_response(
+                    api_key="test-key",
+                    model="test-model",
+                    current_page="Engineering",
+                    mode=BUILD_MODE,
+                    question="x" * (MAX_QUESTION_LENGTH + 1),
+                )
+
+        client_factory.assert_not_called()
 
 
 class WaterQualityTests(unittest.TestCase):

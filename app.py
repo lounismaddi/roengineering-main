@@ -1,17 +1,28 @@
 """Alluro Hydraulics Engineering — optional Streamlit engineering workbench."""
 
 from datetime import date
+import os
 from pathlib import Path
+import time
 
 from decimal import Decimal
 
 import plotly.graph_objects as go
 import streamlit as st
+from dotenv import load_dotenv
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from modules.currency import (
     COST_CURRENCY,
     EUR_TO_DZD_REFERENCE_RATE,
     convert_eur_to_dzd,
+)
+from modules.gemini_assistant import (
+    ASK_MODE,
+    BUILD_MODE,
+    MAX_QUESTION_LENGTH,
+    GeminiAssistantError,
+    generate_engineering_response,
 )
 from modules.evm_risks import assess_sdi15, calculate_risk_score, simulate_evm
 from modules.hydraulics import calculate_pipe_losses
@@ -101,6 +112,129 @@ NAV_GROUPS = (
 
 def set_current_page(target: str) -> None:
     st.session_state["module_navigation"] = target
+
+
+def toggle_ai_assistant() -> None:
+    st.session_state["alluro_ai_open"] = not st.session_state.get(
+        "alluro_ai_open", False
+    )
+
+
+def get_gemini_configuration() -> tuple[str, str]:
+    load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    model = os.getenv("GEMINI_MODEL", "").strip()
+    try:
+        secrets = st.secrets
+    except StreamlitSecretNotFoundError:
+        secrets = {}
+    api_key = api_key or str(secrets.get("GEMINI_API_KEY", "")).strip()
+    model = model or str(secrets.get("GEMINI_MODEL", "")).strip()
+    return api_key, model or "gemini-3.8-flash"
+
+
+def render_ai_assistant(current_page: str) -> None:
+    api_key, model = get_gemini_configuration()
+    with st.container(border=True):
+        st.subheader("Ask IA · Gemini")
+        st.caption(
+            f"Module actif : {current_page}. Choisissez une question ou un "
+            "brouillon de livrable à préparer."
+        )
+        st.info(
+            "Seuls votre demande, le mode choisi, le nom du module et les "
+            "derniers échanges sont envoyés à Google Gemini. Les formulaires "
+            "et calculs de la page ne sont pas joints automatiquement. "
+            "N’incluez pas d’informations confidentielles."
+        )
+        if not api_key:
+            st.warning(
+                "Gemini n’est pas configuré. Ajoutez GEMINI_API_KEY côté "
+                "serveur ou dans les secrets Streamlit pour activer l’assistant."
+            )
+
+        if "alluro_ai_messages" not in st.session_state:
+            st.session_state["alluro_ai_messages"] = []
+        messages = st.session_state["alluro_ai_messages"]
+        for message in messages[-6:]:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+
+        with st.form("alluro-gemini-assistant-form"):
+            mode_label = st.radio(
+                "Mode",
+                ("Ask IA", "Build with IA"),
+                horizontal=True,
+                key="alluro-ai-mode",
+            )
+            question = st.text_area(
+                "Votre demande",
+                max_chars=MAX_QUESTION_LENGTH,
+                height=110,
+                key=f"alluro-ai-question-{len(messages) // 2}",
+                help=(
+                    "Ask IA répond à une question. Build with IA prépare un "
+                    "brouillon structuré à partir de votre description."
+                ),
+            )
+            submitted = st.form_submit_button(
+                "Envoyer à Gemini",
+                type="primary",
+                disabled=not api_key,
+            )
+
+        if not submitted:
+            return
+        if not question.strip():
+            st.error("Saisissez une question ou une demande avant l’envoi.")
+            return
+
+        now = time.time()
+        request_times = [
+            timestamp
+            for timestamp in st.session_state.get("alluro_ai_request_times", [])
+            if isinstance(timestamp, (int, float)) and now - timestamp < 3600
+        ]
+        if len(request_times) >= 3:
+            st.error(
+                "La limite de trois demandes par heure pour cette session est "
+                "atteinte. Réessayez plus tard."
+            )
+            return
+
+        st.session_state["alluro_ai_request_times"] = request_times + [now]
+        mode = ASK_MODE if mode_label == "Ask IA" else BUILD_MODE
+        try:
+            with st.spinner("Gemini prépare une réponse préliminaire…"):
+                answer = generate_engineering_response(
+                    api_key=api_key,
+                    model=model,
+                    current_page=current_page,
+                    mode=mode,
+                    question=question,
+                    history=messages,
+                )
+        except (GeminiAssistantError, ValueError) as exc:
+            st.error(str(exc))
+            return
+
+        messages.extend(
+            (
+                {
+                    "role": "user",
+                    "page": current_page,
+                    "content": question.strip(),
+                },
+                {
+                    "role": "assistant",
+                    "page": current_page,
+                    "content": answer,
+                },
+            )
+        )
+        st.session_state["alluro_ai_messages"] = messages[-12:]
+        st.session_state["alluro_ai_open"] = True
+        st.rerun()
 
 
 st.markdown(
@@ -1930,6 +2064,17 @@ with st.container(
         f'<div class="alluro-appbar-context">{page_group_label} / {page}</div>',
         unsafe_allow_html=True,
     )
+    st.button(
+        "Fermer Ask IA" if st.session_state.get("alluro_ai_open", False) else "Ask IA",
+        key="alluro-ai-toggle",
+        type="primary"
+        if st.session_state.get("alluro_ai_open", False)
+        else "secondary",
+        width="content",
+        on_click=toggle_ai_assistant,
+    )
+if st.session_state.get("alluro_ai_open", False):
+    render_ai_assistant(page)
 if page == "Accueil":
     render_home(PAGE_NAMES)
 elif page == "Engineering":
